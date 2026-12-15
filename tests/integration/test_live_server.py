@@ -1,7 +1,7 @@
 """Opt-in tests against the live local llama.cpp server.
 
-Enable with ``JAMSWIFT_LLM_INTEGRATION=1`` in the repository ``.env`` file or in the
-environment (real environment variables take precedence), then run::
+Enable with ``JAMSWIFT_LLM_INTEGRATION=1`` in the repository ``.env`` file (the only
+configuration source; process environment variables are ignored), then run::
 
     pytest -m integration
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from jamswift_ai_core.common import ErrorCode, merge_with_dotenv
+from jamswift_ai_core.common import ErrorCode, read_dotenv
 from jamswift_ai_core.inference import (
     ChatMessage,
     CompletionStatus,
@@ -23,13 +23,13 @@ from jamswift_ai_core.inference import (
     ModelNotFoundError,
 )
 
-ENV = merge_with_dotenv(Path(__file__).resolve().parents[2] / ".env")
+ENV = read_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.skipif(
         ENV.get("JAMSWIFT_LLM_INTEGRATION") != "1",
-        reason="set JAMSWIFT_LLM_INTEGRATION=1 to run tests against the live server",
+        reason="set JAMSWIFT_LLM_INTEGRATION=1 in .env to run tests against the live server",
     ),
 ]
 

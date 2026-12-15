@@ -11,11 +11,14 @@ Supported syntax, one assignment per line::
 
 Variable expansion and multi-line values are not supported. Error messages and
 details never include values, so a malformed file cannot leak secrets.
+
+The ``.env`` file is the only configuration source: nothing here reads or writes
+``os.environ``.
 """
 
 import os
 import re
-from collections.abc import Mapping, MutableMapping
+from collections.abc import Collection, Iterable, Mapping
 from pathlib import Path
 
 from jamswift_ai_core.common.error_codes import ErrorCode
@@ -84,37 +87,22 @@ def read_dotenv(path: str | os.PathLike[str], *, required: bool = False) -> dict
     return parse_dotenv(text, source=str(file_path))
 
 
-def load_dotenv(
-    path: str | os.PathLike[str] = DEFAULT_ENV_FILE,
+def missing_variables(
+    values: Mapping[str, str],
+    required: Iterable[str],
     *,
-    required: bool = False,
-    override: bool = False,
-    environ: MutableMapping[str, str] | None = None,
-) -> dict[str, str]:
-    """Load a ``.env`` file into ``environ`` (``os.environ`` by default).
+    allow_empty: Collection[str] = (),
+) -> list[str]:
+    """Return the names in ``required`` that are absent from ``values``.
 
-    Variables already present in ``environ`` are kept unless ``override`` is true,
-    so real environment variables take precedence over the file.
-
-    Returns:
-        The variables that were actually set.
+    A variable listed in ``allow_empty`` only has to be present; any other variable
+    must also have a non-blank value.
     """
-    target = os.environ if environ is None else environ
-    applied = {
-        key: value
-        for key, value in read_dotenv(path, required=required).items()
-        if override or key not in target
-    }
-    target.update(applied)
-    return applied
-
-
-def merge_with_dotenv(
-    path: str | os.PathLike[str], environ: Mapping[str, str] | None = None
-) -> dict[str, str]:
-    """Return ``.env`` values overlaid by ``environ`` without mutating anything."""
-    source = os.environ if environ is None else environ
-    return {**read_dotenv(path), **source}
+    return [
+        name
+        for name in required
+        if name not in values or (name not in allow_empty and not values[name].strip())
+    ]
 
 
 def _parse_value(raw: str, source: str, number: int) -> str:

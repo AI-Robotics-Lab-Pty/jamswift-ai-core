@@ -2,8 +2,9 @@
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
+from jamswift_ai_core.inference.config import InferenceConfig
 from jamswift_ai_core.inference.transport import HttpResponse
 
 MODEL_LOADED = "gpt-oss-20b-MXFP4"
@@ -123,3 +124,24 @@ def chat_payload(
             "predicted_per_second": 166.2,
         }
     return payload
+
+
+TEST_ENV: dict[str, str] = {
+    "JAMSWIFT_LLM_BASE_URL": "http://127.0.0.1:8080/v1",
+    "JAMSWIFT_LLM_MODEL": "",
+    "JAMSWIFT_LLM_TIMEOUT_S": "120",
+    "JAMSWIFT_LLM_MAX_TOKENS": "1024",
+    "JAMSWIFT_LLM_TEMPERATURE": "",
+    "JAMSWIFT_LLM_ALLOW_REMOTE": "false",
+    "JAMSWIFT_LLM_VALIDATE_MODEL": "true",
+    "JAMSWIFT_API_HOST": "127.0.0.1",
+    "JAMSWIFT_API_PORT": "8000",
+}
+
+
+def env_file_text(env: Mapping[str, str]) -> str:
+    return "".join(f"{key}={value}\n" for key, value in env.items())
+
+
+def make_config(**overrides: object) -> InferenceConfig:
+    return replace(InferenceConfig.from_env(TEST_ENV), **overrides)

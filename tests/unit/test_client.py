@@ -6,6 +6,7 @@ from helpers import (
     FakeClock,
     FakeTransport,
     chat_payload,
+    make_config,
     models_payload,
 )
 from jamswift_ai_core.common import ErrorCode
@@ -13,7 +14,6 @@ from jamswift_ai_core.inference import (
     ChatMessage,
     CompletionStatus,
     IncompleteResponseError,
-    InferenceConfig,
     InferenceConfigError,
     InferenceConnectionError,
     InferenceHTTPError,
@@ -30,7 +30,7 @@ MESSAGES = [ChatMessage.system("Be brief."), ChatMessage.user("Say hi.")]
 
 def _client(transport: FakeTransport, **config: object) -> LocalInferenceClient:
     return LocalInferenceClient(
-        InferenceConfig(**config),
+        make_config(**config),
         transport=transport,
         clock=FakeClock(step=0.25),
     )

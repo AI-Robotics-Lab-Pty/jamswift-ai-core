@@ -8,7 +8,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from helpers import FakeTransport, chat_payload, models_payload
+from helpers import FakeTransport, chat_payload, make_config, models_payload
 from jamswift_ai_core.api import InferenceApi, create_server
 from jamswift_ai_core.common import ErrorCode, JamSwiftError
 from jamswift_ai_core.inference import LocalInferenceClient
@@ -22,7 +22,10 @@ def fake() -> FakeTransport:
 @pytest.fixture
 def api_url(fake: FakeTransport) -> Iterator[str]:
     server = create_server(
-        InferenceApi(LocalInferenceClient(transport=fake)), "127.0.0.1", 0, max_request_bytes=256
+        InferenceApi(LocalInferenceClient(make_config(), transport=fake)),
+        "127.0.0.1",
+        0,
+        max_request_bytes=256,
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -76,7 +79,7 @@ def test_method_not_allowed_has_allow_header(api_url: str) -> None:
 
 
 def test_non_loopback_bind_is_refused(fake: FakeTransport) -> None:
-    api = InferenceApi(LocalInferenceClient(transport=fake))
+    api = InferenceApi(LocalInferenceClient(make_config(), transport=fake))
     with pytest.raises(JamSwiftError) as info:
         create_server(api, "0.0.0.0", 0)
     assert info.value.code is ErrorCode.INVALID_CONFIG

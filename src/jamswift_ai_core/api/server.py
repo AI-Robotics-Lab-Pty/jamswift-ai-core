@@ -18,15 +18,13 @@ from jamswift_ai_core.common.network import is_loopback_host
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_API_HOST: Final = "127.0.0.1"
-DEFAULT_API_PORT: Final = 8000
 MAX_REQUEST_BYTES: Final = 1024 * 1024
 
 
 def create_server(
     api: InferenceApi,
-    host: str = DEFAULT_API_HOST,
-    port: int = DEFAULT_API_PORT,
+    host: str,
+    port: int,
     *,
     max_request_bytes: int = MAX_REQUEST_BYTES,
 ) -> HTTPServer:

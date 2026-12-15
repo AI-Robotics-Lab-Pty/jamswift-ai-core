@@ -2,8 +2,7 @@
 
 from jamswift_ai_core.common.dotenv import (
     EnvFileError,
-    load_dotenv,
-    merge_with_dotenv,
+    missing_variables,
     parse_dotenv,
     read_dotenv,
 )
@@ -24,8 +23,7 @@ __all__ = [
     "ErrorSpec",
     "JamSwiftError",
     "get_error_spec",
-    "load_dotenv",
-    "merge_with_dotenv",
+    "missing_variables",
     "parse_dotenv",
     "read_dotenv",
 ]

@@ -1,30 +1,34 @@
+from pathlib import Path
+
 import pytest
 
-from jamswift_ai_core.common import ErrorCode
+from helpers import TEST_ENV, env_file_text, make_config
+from jamswift_ai_core.common import EnvFileError, ErrorCode
 from jamswift_ai_core.inference import InferenceConfig, InferenceConfigError
-from jamswift_ai_core.inference.constants import DEFAULT_BASE_URL, MAX_TOKENS_LIMIT
+from jamswift_ai_core.inference.constants import MAX_TOKENS_LIMIT, REQUIRED_ENV
 
 
-def test_defaults() -> None:
-    config = InferenceConfig()
-    assert config.base_url == DEFAULT_BASE_URL
-    assert config.model is None
-    assert config.timeout_s > 0
-    assert config.allow_remote is False
-    assert config.validate_model is True
+def test_fields_have_no_builtin_defaults() -> None:
+    no_values: dict[str, object] = {}
+    with pytest.raises(TypeError):
+        InferenceConfig(**no_values)
+
+
+def test_constructor_requires_keyword_arguments() -> None:
+    positional: tuple[object, ...] = ("http://127.0.0.1:8080/v1",)
+    with pytest.raises(TypeError):
+        InferenceConfig(*positional)
 
 
 def test_trailing_slash_is_removed() -> None:
-    assert InferenceConfig(base_url="http://localhost:8080/v1/").base_url == (
-        "http://localhost:8080/v1"
-    )
+    assert make_config(base_url="http://localhost:8080/v1/").base_url == "http://localhost:8080/v1"
 
 
 @pytest.mark.parametrize(
     "url", ["http://127.0.0.1:8080/v1", "http://localhost:9000/v1", "http://[::1]:8080/v1"]
 )
 def test_loopback_urls_are_accepted(url: str) -> None:
-    assert InferenceConfig(base_url=url).base_url == url
+    assert make_config(base_url=url).base_url == url
 
 
 @pytest.mark.parametrize(
@@ -39,12 +43,12 @@ def test_loopback_urls_are_accepted(url: str) -> None:
 )
 def test_invalid_or_remote_urls_are_rejected(url: str) -> None:
     with pytest.raises(InferenceConfigError) as info:
-        InferenceConfig(base_url=url)
+        make_config(base_url=url)
     assert info.value.code is ErrorCode.INVALID_CONFIG
 
 
 def test_remote_url_requires_explicit_opt_in() -> None:
-    config = InferenceConfig(base_url="http://192.168.1.10:8080/v1", allow_remote=True)
+    config = make_config(base_url="http://192.168.1.10:8080/v1", allow_remote=True)
     assert config.base_url == "http://192.168.1.10:8080/v1"
 
 
@@ -63,22 +67,21 @@ def test_remote_url_requires_explicit_opt_in() -> None:
 )
 def test_invalid_values_are_rejected(kwargs: dict[str, object]) -> None:
     with pytest.raises(InferenceConfigError):
-        InferenceConfig(**kwargs)
+        make_config(**kwargs)
 
 
 def test_from_env_reads_all_variables() -> None:
-    config = InferenceConfig.from_env(
-        {
-            "JAMSWIFT_LLM_BASE_URL": "http://localhost:9000/v1",
-            "JAMSWIFT_LLM_MODEL": "m1",
-            "JAMSWIFT_LLM_TIMEOUT_S": "30",
-            "JAMSWIFT_LLM_MAX_TOKENS": "256",
-            "JAMSWIFT_LLM_TEMPERATURE": "0.2",
-            "JAMSWIFT_LLM_ALLOW_REMOTE": "false",
-            "JAMSWIFT_LLM_VALIDATE_MODEL": "no",
-        }
-    )
-    assert config == InferenceConfig(
+    env = {
+        **TEST_ENV,
+        "JAMSWIFT_LLM_BASE_URL": "http://localhost:9000/v1",
+        "JAMSWIFT_LLM_MODEL": "m1",
+        "JAMSWIFT_LLM_TIMEOUT_S": "30",
+        "JAMSWIFT_LLM_MAX_TOKENS": "256",
+        "JAMSWIFT_LLM_TEMPERATURE": "0.2",
+        "JAMSWIFT_LLM_ALLOW_REMOTE": "false",
+        "JAMSWIFT_LLM_VALIDATE_MODEL": "no",
+    }
+    assert InferenceConfig.from_env(env) == InferenceConfig(
         base_url="http://localhost:9000/v1",
         model="m1",
         timeout_s=30.0,
@@ -89,18 +92,78 @@ def test_from_env_reads_all_variables() -> None:
     )
 
 
-def test_from_env_uses_defaults_when_empty() -> None:
-    assert InferenceConfig.from_env({}) == InferenceConfig()
+def test_from_env_empty_model_and_temperature_mean_none() -> None:
+    config = InferenceConfig.from_env(TEST_ENV)
+    assert config.model is None
+    assert config.temperature is None
+
+
+def test_from_env_lists_every_missing_variable() -> None:
+    with pytest.raises(InferenceConfigError) as info:
+        InferenceConfig.from_env({})
+    assert info.value.code is ErrorCode.INVALID_CONFIG
+    assert info.value.details["missing"] == list(REQUIRED_ENV)
+
+
+@pytest.mark.parametrize("name", REQUIRED_ENV)
+def test_from_env_requires_each_variable_to_be_present(name: str) -> None:
+    env = {key: value for key, value in TEST_ENV.items() if key != name}
+    with pytest.raises(InferenceConfigError) as info:
+        InferenceConfig.from_env(env)
+    assert info.value.details["missing"] == [name]
 
 
 @pytest.mark.parametrize(
-    "env",
+    "name",
+    [
+        "JAMSWIFT_LLM_BASE_URL",
+        "JAMSWIFT_LLM_TIMEOUT_S",
+        "JAMSWIFT_LLM_MAX_TOKENS",
+        "JAMSWIFT_LLM_ALLOW_REMOTE",
+        "JAMSWIFT_LLM_VALIDATE_MODEL",
+    ],
+)
+def test_from_env_rejects_blank_required_values(name: str) -> None:
+    with pytest.raises(InferenceConfigError) as info:
+        InferenceConfig.from_env({**TEST_ENV, name: "  "})
+    assert info.value.details["missing"] == [name]
+
+
+@pytest.mark.parametrize(
+    "override",
     [
         {"JAMSWIFT_LLM_TIMEOUT_S": "abc"},
         {"JAMSWIFT_LLM_MAX_TOKENS": "1.5"},
         {"JAMSWIFT_LLM_ALLOW_REMOTE": "maybe"},
+        {"JAMSWIFT_LLM_TEMPERATURE": "hot"},
     ],
 )
-def test_from_env_rejects_malformed_values(env: dict[str, str]) -> None:
+def test_from_env_rejects_malformed_values(override: dict[str, str]) -> None:
     with pytest.raises(InferenceConfigError):
-        InferenceConfig.from_env(env)
+        InferenceConfig.from_env({**TEST_ENV, **override})
+
+
+def test_from_env_ignores_process_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JAMSWIFT_LLM_MAX_TOKENS", "77")
+    assert InferenceConfig.from_env(TEST_ENV).max_tokens == 1024
+
+
+def test_from_env_file_reads_only_the_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / ".env"
+    path.write_text(env_file_text({**TEST_ENV, "JAMSWIFT_LLM_MAX_TOKENS": "512"}))
+    monkeypatch.setenv("JAMSWIFT_LLM_MAX_TOKENS", "77")
+    assert InferenceConfig.from_env_file(path).max_tokens == 512
+
+
+def test_from_env_file_requires_the_file(tmp_path: Path) -> None:
+    with pytest.raises(EnvFileError) as info:
+        InferenceConfig.from_env_file(tmp_path / "missing.env")
+    assert info.value.code is ErrorCode.INVALID_CONFIG
+
+
+def test_from_env_file_defaults_to_dotenv_in_working_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text(env_file_text({**TEST_ENV, "JAMSWIFT_LLM_MODEL": "m2"}))
+    assert InferenceConfig.from_env_file().model == "m2"

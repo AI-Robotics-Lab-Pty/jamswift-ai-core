@@ -7,8 +7,7 @@ from jamswift_ai_core.common import (
     EnvFileError,
     ErrorCode,
     JamSwiftError,
-    load_dotenv,
-    merge_with_dotenv,
+    missing_variables,
     parse_dotenv,
     read_dotenv,
 )
@@ -121,40 +120,20 @@ def test_read_dotenv_reports_path_and_line_on_parse_error(tmp_path: Path) -> Non
     assert info.value.details == {"source": str(path), "line": 2}
 
 
-def test_load_dotenv_keeps_existing_variables_by_default(tmp_path: Path) -> None:
-    path = write_env(tmp_path, "A=file\nB=file")
-    environ = {"A": "real"}
-    applied = load_dotenv(path, environ=environ)
-    assert environ == {"A": "real", "B": "file"}
-    assert applied == {"B": "file"}
-
-
-def test_load_dotenv_override_replaces_existing_variables(tmp_path: Path) -> None:
-    path = write_env(tmp_path, "A=file")
-    environ = {"A": "real"}
-    assert load_dotenv(path, override=True, environ=environ) == {"A": "file"}
-    assert environ == {"A": "file"}
-
-
-def test_load_dotenv_missing_optional_file_is_a_no_op(tmp_path: Path) -> None:
-    environ = {"A": "real"}
-    assert load_dotenv(tmp_path / "missing.env", environ=environ) == {}
-    assert environ == {"A": "real"}
-
-
-def test_load_dotenv_defaults_to_os_environ(
+def test_reading_never_touches_process_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     name = "JAMSWIFT_TEST_DOTENV_VALUE"
-    monkeypatch.setenv(name, "placeholder")
-    monkeypatch.delenv(name)
+    monkeypatch.setenv(name, "from-process")
     path = write_env(tmp_path, f"{name}=from-file")
-    load_dotenv(path)
-    assert os.environ[name] == "from-file"
+    assert read_dotenv(path) == {name: "from-file"}
+    assert os.environ[name] == "from-process"
 
 
-def test_merge_with_dotenv_prefers_environment_and_does_not_mutate(tmp_path: Path) -> None:
-    path = write_env(tmp_path, "A=file\nB=file")
-    environ = {"A": "real"}
-    assert merge_with_dotenv(path, environ) == {"A": "real", "B": "file"}
-    assert environ == {"A": "real"}
+def test_missing_variables_reports_absent_and_blank_in_order() -> None:
+    values = {"A": "1", "B": "  ", "D": ""}
+    assert missing_variables(values, ["A", "B", "C", "D"], allow_empty={"D"}) == ["B", "C"]
+
+
+def test_missing_variables_allow_empty_still_requires_presence() -> None:
+    assert missing_variables({}, ["A"], allow_empty={"A"}) == ["A"]

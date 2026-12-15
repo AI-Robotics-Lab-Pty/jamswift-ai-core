@@ -50,19 +50,19 @@ class LocalInferenceClient:
     call and never retries automatically.
 
     Args:
-        config: Client settings; defaults to :class:`InferenceConfig` defaults.
+        config: Client settings, normally :meth:`InferenceConfig.from_env_file`.
         transport: HTTP transport; defaults to :class:`UrllibTransport`.
         clock: Monotonic clock in seconds used for latency measurement.
     """
 
     def __init__(
         self,
-        config: InferenceConfig | None = None,
+        config: InferenceConfig,
         *,
         transport: HttpTransport | None = None,
         clock: Callable[[], float] = time.perf_counter,
     ) -> None:
-        self._config = config if config is not None else InferenceConfig()
+        self._config = config
         self._transport: HttpTransport = transport if transport is not None else UrllibTransport()
         self._clock = clock
 

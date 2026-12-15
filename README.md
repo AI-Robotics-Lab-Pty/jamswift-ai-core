@@ -32,23 +32,23 @@ python -m pip install -e ".[dev]"
 
 ## Configuration
 
-Settings are read from environment variables. Keep them in a local `.env` file, which
-Git ignores:
+All settings come only from a local `.env` file, which Git ignores. The code has no
+built-in defaults and ignores process environment variables:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Edit `.env` for your machine. Real environment variables take precedence over the file.
-See [Environment file](docs/inference-client.md#environment-file) for the syntax and
-precedence rules.
+Edit `.env` for your machine. Every variable must be present; startup fails with
+`INVALID_CONFIG` and the list of missing names otherwise. See
+[Environment file](docs/inference-client.md#environment-file) for the syntax.
 
 ## Quick start
 
 ```python
 from jamswift_ai_core.inference import ChatMessage, InferenceConfig, LocalInferenceClient
 
-client = LocalInferenceClient(InferenceConfig(max_tokens=1024))
+client = LocalInferenceClient(InferenceConfig.from_env_file())
 print([m.id for m in client.list_models() if m.is_loaded])
 
 result = client.chat([ChatMessage.user("Reply with exactly: pong")])
@@ -59,7 +59,7 @@ Run the local API (for Insomnia or curl):
 
 ```powershell
 $env:PYTHONPATH = "src"   # not needed after an editable install
-python -m jamswift_ai_core.api --port 8000
+python -m jamswift_ai_core.api
 ```
 
 ## Checks

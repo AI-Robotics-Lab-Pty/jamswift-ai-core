@@ -22,21 +22,23 @@ curl or similar tools. It uses only the standard library.
 cd jamswift-ai-core
 .\.venv\Scripts\Activate.ps1
 $env:PYTHONPATH = "src"          # not needed after `pip install -e .`
-python -m jamswift_ai_core.api   # http://127.0.0.1:8000
+python -m jamswift_ai_core.api   # host and port from .env
 ```
+
+All settings come only from the `.env` file (copy `.env.example`). Process environment
+variables are ignored. Required variables:
+
+- `JAMSWIFT_API_HOST`: bind address; must be loopback (`127.0.0.1`, `::1`, `localhost`).
+- `JAMSWIFT_API_PORT`: integer 1-65535.
+- Every `JAMSWIFT_LLM_*` variable described in [inference-client.md](inference-client.md).
 
 Options:
 
-- `--env-file` (default `.env` in the working directory, loaded only if it exists; an
-  explicit path must exist)
-- `--host` (default `127.0.0.1`, env `JAMSWIFT_API_HOST`)
-- `--port` (default `8000`, env `JAMSWIFT_API_PORT`, integer 1-65535)
-- `--log-level`
+- `--env-file`: file to read (default `.env` in the working directory). It must exist.
+- `--log-level`: logging verbosity only.
 
-The client configuration comes from the `JAMSWIFT_LLM_*` variables described in
-[inference-client.md](inference-client.md). Put them in `.env` (copy `.env.example`);
-real environment variables and command-line options take precedence. Invalid settings
-stop startup with exit code 2 and an `INVALID_CONFIG` message. Stop the server with
+A missing file, a missing variable (all missing names are listed) or an invalid value
+stops startup with exit code 2 and an `INVALID_CONFIG` message. Stop the server with
 `Ctrl+C`.
 
 ## Endpoints

@@ -15,7 +15,7 @@ src/jamswift_ai_core/
     network.py       loopback host detection
   inference/
     constants.py     defaults, limits, env variable names
-    config.py        InferenceConfig (frozen, validated) + from_env()
+    config.py        InferenceConfig (frozen, validated) + from_env_file()
     models.py        domain types: ChatMessage, ModelInfo, ChatResult, Usage, ServerTimings
     errors.py        typed inference errors (one ErrorCode each)
     transport.py     HttpTransport protocol + UrllibTransport
@@ -29,19 +29,23 @@ unit tests replace them with fakes and never touch the network.
 
 ## Configuration
 
-`InferenceConfig` is immutable and validated on construction. `InferenceConfig.from_env()`
-reads these variables (unset values use the defaults). Keep them in a `.env` file instead
-of hard-coding them; see [Environment file](#environment-file).
+`InferenceConfig` is immutable and validated on construction. All configuration comes
+**only from the `.env` file**: the code has no built-in defaults and never reads process
+environment variables. Every variable below must be present in `.env`; a missing one stops
+startup with `INVALID_CONFIG`, listing all missing names. See
+[Environment file](#environment-file).
 
-| Variable | Field | Default |
-|---|---|---|
-| `JAMSWIFT_LLM_BASE_URL` | `base_url` | `http://127.0.0.1:8080/v1` |
-| `JAMSWIFT_LLM_MODEL` | `model` | none (use the loaded model) |
-| `JAMSWIFT_LLM_TIMEOUT_S` | `timeout_s` | `120` |
-| `JAMSWIFT_LLM_MAX_TOKENS` | `max_tokens` | `1024` (limit 1–16384) |
-| `JAMSWIFT_LLM_TEMPERATURE` | `temperature` | none (server default; 0–2) |
-| `JAMSWIFT_LLM_ALLOW_REMOTE` | `allow_remote` | `false` |
-| `JAMSWIFT_LLM_VALIDATE_MODEL` | `validate_model` | `true` |
+| Variable | Field | Rules | Template value |
+|---|---|---|---|
+| `JAMSWIFT_LLM_BASE_URL` | `base_url` | required | `http://127.0.0.1:8080/v1` |
+| `JAMSWIFT_LLM_MODEL` | `model` | may be empty: use the loaded model | empty |
+| `JAMSWIFT_LLM_TIMEOUT_S` | `timeout_s` | required, > 0 | `120` |
+| `JAMSWIFT_LLM_MAX_TOKENS` | `max_tokens` | required, 1–16384 | `1024` |
+| `JAMSWIFT_LLM_TEMPERATURE` | `temperature` | may be empty: server default; 0–2 | empty |
+| `JAMSWIFT_LLM_ALLOW_REMOTE` | `allow_remote` | required, boolean | `false` |
+| `JAMSWIFT_LLM_VALIDATE_MODEL` | `validate_model` | required, boolean | `true` |
+
+Booleans accept `true/false`, `yes/no`, `on/off` and `1/0`.
 
 Validation rules:
 
@@ -59,20 +63,22 @@ Copy-Item .env.example .env
 
 - `.env` and any `.env.*` variant are ignored by Git; only `.env.example` is committed.
   Never put real secrets in the template.
-- The local API entry point and the integration tests load `.env` automatically.
-- Library code does not read files implicitly. Load the file explicitly before building
-  the configuration:
+- The `.env` file is the single source of truth. Process environment variables
+  (`$env:...`, Windows system variables) are ignored, and there are no command-line
+  options for configuration values.
+- The file is required. The local API and `InferenceConfig.from_env_file()` fail with
+  `INVALID_CONFIG` if it is missing. Integration tests skip unless `.env` enables them.
+- In code, build the configuration from the file:
 
 ```python
-from jamswift_ai_core.common import load_dotenv
-from jamswift_ai_core.inference import InferenceConfig
+from jamswift_ai_core.inference import InferenceConfig, LocalInferenceClient
 
-load_dotenv()  # .env in the working directory; missing file is ignored
-config = InferenceConfig.from_env()
+config = InferenceConfig.from_env_file()  # .env in the working directory
+client = LocalInferenceClient(config)
 ```
 
-Precedence, highest first: command-line options, real environment variables, `.env`
-values, built-in defaults. `load_dotenv(override=True)` lets the file win instead.
+`InferenceConfig.from_env(values)` builds it from an already parsed mapping, for example
+`read_dotenv(path)` from `jamswift_ai_core.common`.
 
 Supported syntax (`jamswift_ai_core.common.dotenv`):
 
@@ -92,7 +98,7 @@ included in the message.
 ## Public API
 
 ```python
-client = LocalInferenceClient(config=None, transport=None, clock=time.perf_counter)
+client = LocalInferenceClient(config, transport=None, clock=time.perf_counter)
 
 client.list_models() -> list[ModelInfo]          # GET /models
 client.resolve_model(model=None) -> str
@@ -188,7 +194,7 @@ Rules for changing codes:
 | Suite | Command | Requires |
 |---|---|---|
 | Unit | `pytest` | nothing (fake transport, in-process HTTP servers) |
-| Integration | `pytest -m integration` with `JAMSWIFT_LLM_INTEGRATION=1` in `.env` or the environment | live llama.cpp |
+| Integration | `pytest -m integration` with `JAMSWIFT_LLM_INTEGRATION=1` in `.env` | live llama.cpp |
 
 Integration tests behave as follows:
 

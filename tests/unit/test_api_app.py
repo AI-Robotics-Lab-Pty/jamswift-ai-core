@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from helpers import MODEL_LOADED, FakeTransport, chat_payload, models_payload
+from helpers import MODEL_LOADED, FakeTransport, chat_payload, make_config, models_payload
 from jamswift_ai_core.api import ApiResponse, InferenceApi
 from jamswift_ai_core.inference import InferenceConnectionError, LocalInferenceClient
 
@@ -135,7 +135,7 @@ def test_query_string_is_ignored(api: InferenceApi, transport: FakeTransport) ->
 
 def test_unexpected_exception_becomes_internal_error(transport: FakeTransport) -> None:
     transport.add_error(RuntimeError("secret detail"))
-    api = InferenceApi(LocalInferenceClient(transport=transport))
+    api = InferenceApi(LocalInferenceClient(make_config(), transport=transport))
     response = api.handle("GET", "/api/v1/models", b"")
     assert response.status == 500
     assert _error(response)["code"] == "INTERNAL_ERROR"
