@@ -30,7 +30,8 @@ unit tests replace them with fakes and never touch the network.
 ## Configuration
 
 `InferenceConfig` is immutable and validated on construction. `InferenceConfig.from_env()`
-reads these variables (unset values use the defaults):
+reads these variables (unset values use the defaults). Keep them in a `.env` file instead
+of hard-coding them; see [Environment file](#environment-file).
 
 | Variable | Field | Default |
 |---|---|---|
@@ -47,6 +48,46 @@ Validation rules:
 - `base_url` must be an absolute `http(s)` URL with no query or fragment.
 - It must point to a loopback host unless `allow_remote=True` is set explicitly.
 - System proxy settings are ignored, so local traffic never goes through a proxy.
+
+### Environment file
+
+Copy the template and adjust the values for your machine:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+- `.env` and any `.env.*` variant are ignored by Git; only `.env.example` is committed.
+  Never put real secrets in the template.
+- The local API entry point and the integration tests load `.env` automatically.
+- Library code does not read files implicitly. Load the file explicitly before building
+  the configuration:
+
+```python
+from jamswift_ai_core.common import load_dotenv
+from jamswift_ai_core.inference import InferenceConfig
+
+load_dotenv()  # .env in the working directory; missing file is ignored
+config = InferenceConfig.from_env()
+```
+
+Precedence, highest first: command-line options, real environment variables, `.env`
+values, built-in defaults. `load_dotenv(override=True)` lets the file win instead.
+
+Supported syntax (`jamswift_ai_core.common.dotenv`):
+
+| Line | Result |
+|---|---|
+| `KEY=value` | `value` (surrounding whitespace removed) |
+| `export KEY=value` | same as above |
+| `KEY=value # note` | `value`; an inline comment needs a space before `#` |
+| `KEY="a\nb"` | double quotes support `\n`, `\t`, `\r`, `\"` and `\\` |
+| `KEY='a # b'` | single quotes are literal |
+| `# comment`, blank line | ignored |
+
+Variable expansion and multi-line values are not supported. An invalid line raises
+`EnvFileError` (`INVALID_CONFIG`) with the file and line number; the value is never
+included in the message.
 
 ## Public API
 
@@ -147,7 +188,7 @@ Rules for changing codes:
 | Suite | Command | Requires |
 |---|---|---|
 | Unit | `pytest` | nothing (fake transport, in-process HTTP servers) |
-| Integration | `$env:JAMSWIFT_LLM_INTEGRATION="1"; pytest -m integration` | live llama.cpp |
+| Integration | `pytest -m integration` with `JAMSWIFT_LLM_INTEGRATION=1` in `.env` or the environment | live llama.cpp |
 
 Integration tests behave as follows:
 

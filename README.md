@@ -30,6 +30,19 @@ repository or to use the `jamswift-ai-api` command):
 python -m pip install -e ".[dev]"
 ```
 
+## Configuration
+
+Settings are read from environment variables. Keep them in a local `.env` file, which
+Git ignores:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env` for your machine. Real environment variables take precedence over the file.
+See [Environment file](docs/inference-client.md#environment-file) for the syntax and
+precedence rules.
+
 ## Quick start
 
 ```python
@@ -55,7 +68,7 @@ python -m jamswift_ai_core.api --port 8000
 ruff check .
 ruff format --check .
 pytest                                                       # unit tests, no server needed
-$env:JAMSWIFT_LLM_INTEGRATION = "1"; pytest -m integration   # live server, opt-in
+pytest -m integration   # live server, opt-in: JAMSWIFT_LLM_INTEGRATION=1 in .env
 ```
 
 ## Documentation

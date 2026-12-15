@@ -1,5 +1,12 @@
-"""Shared building blocks: error codes, base exceptions and network helpers."""
+"""Shared building blocks: error codes, base exceptions, ``.env`` support and network helpers."""
 
+from jamswift_ai_core.common.dotenv import (
+    EnvFileError,
+    load_dotenv,
+    merge_with_dotenv,
+    parse_dotenv,
+    read_dotenv,
+)
 from jamswift_ai_core.common.error_codes import (
     ERROR_CATALOG,
     ErrorCategory,
@@ -11,9 +18,14 @@ from jamswift_ai_core.common.exceptions import JamSwiftError
 
 __all__ = [
     "ERROR_CATALOG",
+    "EnvFileError",
     "ErrorCategory",
     "ErrorCode",
     "ErrorSpec",
     "JamSwiftError",
     "get_error_spec",
+    "load_dotenv",
+    "merge_with_dotenv",
+    "parse_dotenv",
+    "read_dotenv",
 ]

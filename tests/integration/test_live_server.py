@@ -1,17 +1,19 @@
 """Opt-in tests against the live local llama.cpp server.
 
-Run with (PowerShell):
-    $env:JAMSWIFT_LLM_INTEGRATION = "1"; pytest -m integration
+Enable with ``JAMSWIFT_LLM_INTEGRATION=1`` in the repository ``.env`` file or in the
+environment (real environment variables take precedence), then run::
+
+    pytest -m integration
 
 The tests only use a model that is already loaded, so they never trigger a model
 switch, and keep generation budgets small.
 """
 
-import os
+from pathlib import Path
 
 import pytest
 
-from jamswift_ai_core.common import ErrorCode
+from jamswift_ai_core.common import ErrorCode, merge_with_dotenv
 from jamswift_ai_core.inference import (
     ChatMessage,
     CompletionStatus,
@@ -21,10 +23,12 @@ from jamswift_ai_core.inference import (
     ModelNotFoundError,
 )
 
+ENV = merge_with_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.skipif(
-        os.environ.get("JAMSWIFT_LLM_INTEGRATION") != "1",
+        ENV.get("JAMSWIFT_LLM_INTEGRATION") != "1",
         reason="set JAMSWIFT_LLM_INTEGRATION=1 to run tests against the live server",
     ),
 ]
@@ -32,7 +36,7 @@ pytestmark = [
 
 @pytest.fixture(scope="module")
 def live_client() -> LocalInferenceClient:
-    return LocalInferenceClient(InferenceConfig.from_env())
+    return LocalInferenceClient(InferenceConfig.from_env(ENV))
 
 
 @pytest.fixture(scope="module")

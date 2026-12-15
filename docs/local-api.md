@@ -27,12 +27,17 @@ python -m jamswift_ai_core.api   # http://127.0.0.1:8000
 
 Options:
 
+- `--env-file` (default `.env` in the working directory, loaded only if it exists; an
+  explicit path must exist)
 - `--host` (default `127.0.0.1`, env `JAMSWIFT_API_HOST`)
-- `--port` (default `8000`, env `JAMSWIFT_API_PORT`)
+- `--port` (default `8000`, env `JAMSWIFT_API_PORT`, integer 1-65535)
 - `--log-level`
 
 The client configuration comes from the `JAMSWIFT_LLM_*` variables described in
-[inference-client.md](inference-client.md). Stop the server with `Ctrl+C`.
+[inference-client.md](inference-client.md). Put them in `.env` (copy `.env.example`);
+real environment variables and command-line options take precedence. Invalid settings
+stop startup with exit code 2 and an `INVALID_CONFIG` message. Stop the server with
+`Ctrl+C`.
 
 ## Endpoints
 
