@@ -63,7 +63,7 @@ def test_remote_url_requires_explicit_opt_in() -> None:
 )
 def test_invalid_values_are_rejected(kwargs: dict[str, object]) -> None:
     with pytest.raises(InferenceConfigError):
-        InferenceConfig(**kwargs)  # type: ignore[arg-type]
+        InferenceConfig(**kwargs)
 
 
 def test_from_env_reads_all_variables() -> None:

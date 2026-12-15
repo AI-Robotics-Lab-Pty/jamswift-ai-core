@@ -21,7 +21,7 @@ def test_catalog_entries_are_consistent(code: ErrorCode) -> None:
 
 def test_catalog_is_read_only() -> None:
     with pytest.raises(TypeError):
-        ERROR_CATALOG[ErrorCode.INTERNAL_ERROR] = None  # type: ignore[index]
+        ERROR_CATALOG[ErrorCode.INTERNAL_ERROR] = None
 
 
 def test_base_error_uses_catalog_defaults() -> None:

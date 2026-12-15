@@ -71,7 +71,6 @@ class TestChatCompletion:
         assert result.reasoning == "Thinking..."
 
     def test_truncated_with_only_reasoning(self) -> None:
-        # Shape observed on the live server: budget spent entirely on reasoning.
         result = _parse(chat_payload("", reasoning="The user says...", finish_reason="length"))
         assert result.status is CompletionStatus.TRUNCATED
         assert result.content == ""

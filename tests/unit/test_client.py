@@ -30,7 +30,7 @@ MESSAGES = [ChatMessage.system("Be brief."), ChatMessage.user("Say hi.")]
 
 def _client(transport: FakeTransport, **config: object) -> LocalInferenceClient:
     return LocalInferenceClient(
-        InferenceConfig(**config),  # type: ignore[arg-type]
+        InferenceConfig(**config),
         transport=transport,
         clock=FakeClock(step=0.25),
     )
@@ -141,7 +141,6 @@ class TestChat:
         assert result.content == "Hello!"
         assert result.reasoning == "r"
         assert result.status is CompletionStatus.COMPLETE
-        # FakeClock advances 0.25 s per call; latency covers only the chat request.
         assert result.latency_ms == pytest.approx(250.0)
 
         request = transport.requests[1]
@@ -162,14 +161,14 @@ class TestChat:
         client = _client(transport, model="m", validate_model=False, temperature=0.5)
         client.chat(MESSAGES, max_tokens=64, temperature=0.1)
         body = transport.requests[0].json()
-        assert body["model"] == "m"  # type: ignore[index]
-        assert body["max_tokens"] == 64  # type: ignore[index]
-        assert body["temperature"] == 0.1  # type: ignore[index]
+        assert body["model"] == "m"
+        assert body["max_tokens"] == 64
+        assert body["temperature"] == 0.1
 
     def test_config_temperature_is_default(self, transport: FakeTransport) -> None:
         transport.add_json(chat_payload("ok"))
         _client(transport, model="m", validate_model=False, temperature=0.3).chat(MESSAGES)
-        assert transport.requests[0].json()["temperature"] == 0.3  # type: ignore[index]
+        assert transport.requests[0].json()["temperature"] == 0.3
 
     @pytest.mark.parametrize(
         ("payload", "code"),
@@ -188,7 +187,7 @@ class TestChat:
         with pytest.raises(IncompleteResponseError) as info:
             client.chat(MESSAGES)
         assert info.value.code is code
-        expected = payload["choices"][0]["message"]["content"]  # type: ignore[index]
+        expected = payload["choices"][0]["message"]["content"]
         assert info.value.result.content == expected
 
     def test_incomplete_allowed_when_not_required(self, transport: FakeTransport) -> None:
@@ -224,7 +223,7 @@ class TestChat:
         client = _client(transport, model="m", validate_model=False)
         with pytest.raises(InferenceTimeoutError):
             client.chat(MESSAGES)
-        assert len(transport.requests) == 1  # no automatic retry
+        assert len(transport.requests) == 1
 
     @pytest.mark.parametrize(
         "kwargs",
@@ -234,7 +233,7 @@ class TestChat:
         self, client: LocalInferenceClient, transport: FakeTransport, kwargs: dict[str, object]
     ) -> None:
         with pytest.raises(InferenceConfigError):
-            client.chat(MESSAGES, **kwargs)  # type: ignore[arg-type]
+            client.chat(MESSAGES, **kwargs)
         assert transport.requests == []
 
     def test_empty_messages(self, client: LocalInferenceClient) -> None:

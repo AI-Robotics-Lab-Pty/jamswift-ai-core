@@ -125,7 +125,6 @@ class InferenceApi:
                 require_complete=request.require_complete,
             )
         except IncompleteResponseError as error:
-            # Expose the partial output for inspection, clearly marked as an error.
             details = dict(error.details)
             details["partial_result"] = ChatResponseDTO.from_domain(error.result).to_dict()
             dto = ErrorResponseDTO(code=str(error.code), message=error.message, details=details)

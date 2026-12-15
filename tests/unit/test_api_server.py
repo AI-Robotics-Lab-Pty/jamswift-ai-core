@@ -65,14 +65,14 @@ def test_payload_too_large(api_url: str) -> None:
     body = json.dumps({"prompt": "x" * 1000}).encode()
     status, payload, _ = _call(f"{api_url}/api/v1/chat", "POST", body)
     assert status == 413
-    assert payload["error"]["code"] == "PAYLOAD_TOO_LARGE"  # type: ignore[index]
+    assert payload["error"]["code"] == "PAYLOAD_TOO_LARGE"
 
 
 def test_method_not_allowed_has_allow_header(api_url: str) -> None:
     status, payload, headers = _call(f"{api_url}/api/v1/models", "DELETE")
     assert status == 405
     assert headers["Allow"] == "GET"
-    assert payload["error"]["code"] == "METHOD_NOT_ALLOWED"  # type: ignore[index]
+    assert payload["error"]["code"] == "METHOD_NOT_ALLOWED"
 
 
 def test_non_loopback_bind_is_refused(fake: FakeTransport) -> None:

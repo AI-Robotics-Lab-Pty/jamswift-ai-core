@@ -6,15 +6,12 @@ DEFAULT_BASE_URL: Final = "http://127.0.0.1:8080/v1"
 DEFAULT_TIMEOUT_S: Final = 120.0
 DEFAULT_MAX_TOKENS: Final = 1024
 
-# The current llama.cpp configuration uses a 16,384-token context.
 MAX_TOKENS_LIMIT: Final = 16384
 MIN_TEMPERATURE: Final = 0.0
 MAX_TEMPERATURE: Final = 2.0
 
-# Upper bound on the upstream response body read into memory.
 MAX_RESPONSE_BYTES: Final = 10 * 1024 * 1024
 
-# Upstream error messages are truncated to this length before being surfaced.
 MAX_ERROR_MESSAGE_CHARS: Final = 300
 
 MODELS_PATH: Final = "/models"

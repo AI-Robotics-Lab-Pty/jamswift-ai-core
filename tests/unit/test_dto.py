@@ -85,7 +85,7 @@ class TestChatRequestDTO:
 def test_model_list_dto() -> None:
     data = ModelListDTO.from_domain(parse_models(models_payload())).to_dict()
     assert data["count"] == 2
-    first = data["models"][0]  # type: ignore[index]
+    first = data["models"][0]
     assert first == {
         "id": "gpt-oss-20b-MXFP4",
         "status": "loaded",
@@ -110,8 +110,8 @@ def test_chat_response_dto() -> None:
     assert data["status"] == "complete"
     assert data["complete"] is True
     assert data["latency_ms"] == 12.346
-    assert data["usage"]["cached_tokens"] == 65  # type: ignore[index]
-    assert data["timings"]["predicted_tokens"] == 12  # type: ignore[index]
+    assert data["usage"]["cached_tokens"] == 65
+    assert data["timings"]["predicted_tokens"] == 12
 
 
 def test_error_response_dto() -> None:

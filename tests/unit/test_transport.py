@@ -30,7 +30,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        with contextlib.suppress(ConnectionError):  # the client gave up (timeout test)
+        with contextlib.suppress(ConnectionError):
             self.wfile.write(body)
 
     def do_POST(self) -> None:
@@ -96,7 +96,5 @@ def test_connection_refused() -> None:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    # Nothing listens on the port any more. Windows retries refused loopback
-    # connections for ~2 s, so the timeout must be larger than that.
     with pytest.raises(InferenceConnectionError):
         _get(f"http://127.0.0.1:{port}/models", timeout=10.0)

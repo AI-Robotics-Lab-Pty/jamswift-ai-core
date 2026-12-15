@@ -17,7 +17,7 @@ def _body(payload: object) -> bytes:
 
 
 def _error(response: ApiResponse) -> dict[str, object]:
-    return response.payload["error"]  # type: ignore[return-value]
+    return response.payload["error"]
 
 
 class TestHealth:
@@ -38,8 +38,8 @@ class TestHealth:
         assert response.status == 200
         assert response.payload["status"] == "degraded"
         upstream = response.payload["upstream"]
-        assert upstream["reachable"] is False  # type: ignore[index]
-        assert upstream["error"]["code"] == "UPSTREAM_CONNECTION_FAILED"  # type: ignore[index]
+        assert upstream["reachable"] is False
+        assert upstream["error"]["code"] == "UPSTREAM_CONNECTION_FAILED"
 
 
 def test_models(api: InferenceApi, transport: FakeTransport) -> None:
@@ -56,7 +56,7 @@ class TestChat:
         assert response.status == 200
         assert response.payload["content"] == "Hello!"
         assert response.payload["reasoning"] == "r"
-        assert transport.requests[1].json()["max_tokens"] == 32  # type: ignore[index]
+        assert transport.requests[1].json()["max_tokens"] == 32
 
     def test_truncated_returns_502_with_partial_result(
         self, api: InferenceApi, transport: FakeTransport
@@ -68,7 +68,7 @@ class TestChat:
         assert response.status == 502
         error = _error(response)
         assert error["code"] == "TRUNCATED_RESPONSE"
-        partial = error["details"]["partial_result"]  # type: ignore[index]
+        partial = error["details"]["partial_result"]
         assert partial["reasoning"] == "thinking"
         assert partial["complete"] is False
 
