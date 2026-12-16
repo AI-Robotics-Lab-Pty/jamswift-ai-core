@@ -80,11 +80,14 @@ def test_host_and_port_options_were_removed(workdir: Path, started: dict[str, ob
     assert not started
 
 
-def test_missing_default_env_file_fails_startup(
+def test_missing_default_env_file_fails_startup_listing_every_variable(
     workdir: Path, started: dict[str, object], capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert entrypoint.main([]) == 2
-    assert "Environment file not found" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "Environment file not found" in err
+    for name in TEST_ENV:
+        assert name in err
     assert not started
 
 
@@ -145,7 +148,20 @@ def test_invalid_port_fails_startup(
 ) -> None:
     write_env(workdir, {"JAMSWIFT_API_PORT": port})
     assert entrypoint.main([]) == 2
-    assert "JAMSWIFT_API_PORT" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "JAMSWIFT_API_PORT" in err
+    assert f"[{port}]" not in err
+    assert not started
+
+
+def test_startup_errors_never_expose_env_values(
+    workdir: Path, started: dict[str, object], capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_env(workdir, {"JAMSWIFT_LLM_BASE_URL": "http://user:S3CR3T@127.0.0.1:8080/v1"})
+    assert entrypoint.main([]) == 2
+    err = capsys.readouterr().err
+    assert "credentials" in err
+    assert "S3CR3T" not in err
     assert not started
 
 

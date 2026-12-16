@@ -8,12 +8,12 @@ environment variables are never read. ``--log-level`` only controls verbosity.
 import argparse
 import logging
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Final
 
 from jamswift_ai_core.api.app import InferenceApi
 from jamswift_ai_core.api.server import create_server
-from jamswift_ai_core.common.dotenv import DEFAULT_ENV_FILE, missing_variables, read_dotenv
+from jamswift_ai_core.common.dotenv import DEFAULT_ENV_FILE, load_required_env
 from jamswift_ai_core.common.error_codes import ErrorCode
 from jamswift_ai_core.common.exceptions import JamSwiftError
 from jamswift_ai_core.inference import constants as inference_constants
@@ -50,8 +50,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     host = ""
     port = 0
     try:
-        values = read_dotenv(args.env_file, required=True)
-        _require_all(values)
+        values = load_required_env(
+            args.env_file,
+            (*REQUIRED_API_ENV, *inference_constants.REQUIRED_ENV),
+            allow_empty=inference_constants.ENV_ALLOWED_EMPTY,
+        )
         host = values[ENV_API_HOST].strip()
         port = _parse_port(values[ENV_API_PORT])
         config = InferenceConfig.from_env(values)
@@ -73,20 +76,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-def _require_all(values: Mapping[str, str]) -> None:
-    missing = missing_variables(
-        values,
-        (*REQUIRED_API_ENV, *inference_constants.REQUIRED_ENV),
-        allow_empty=inference_constants.ENV_ALLOWED_EMPTY,
-    )
-    if missing:
-        raise JamSwiftError(
-            "Missing required variables in the .env file: " + ", ".join(missing) + ".",
-            code=ErrorCode.INVALID_CONFIG,
-            details={"missing": missing},
-        )
-
-
 def _parse_port(raw: str) -> int:
     try:
         port = int(raw)
@@ -96,7 +85,7 @@ def _parse_port(raw: str) -> int:
         raise JamSwiftError(
             f"{ENV_API_PORT} must be an integer between 1 and 65535.",
             code=ErrorCode.INVALID_CONFIG,
-            details={ENV_API_PORT: raw},
+            details={"variable": ENV_API_PORT},
         )
     return port
 

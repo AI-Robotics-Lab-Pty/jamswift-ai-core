@@ -1,11 +1,15 @@
-"""Inference client configuration, loaded only from the ``.env`` file."""
+"""Inference client configuration, loaded only from the ``.env`` file.
 
+Validation errors name the offending field or variable but never include its value.
+"""
+
+import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from jamswift_ai_core.common.dotenv import DEFAULT_ENV_FILE, missing_variables, read_dotenv
+from jamswift_ai_core.common.dotenv import DEFAULT_ENV_FILE, load_required_env, missing_variables
 from jamswift_ai_core.common.network import is_loopback_host
 from jamswift_ai_core.inference import constants as c
 from jamswift_ai_core.inference.errors import InferenceConfigError
@@ -54,10 +58,12 @@ class InferenceConfig:
         """Read the ``.env`` file at ``path`` and build the configuration from it.
 
         Raises:
-            EnvFileError: The file is missing, unreadable or malformed.
-            InferenceConfigError: A variable is missing or invalid.
+            EnvFileError: The file is missing (every required variable is listed in
+                ``details["missing"]``), unreadable, malformed, or lacks variables.
+            InferenceConfigError: A value is invalid.
         """
-        return cls.from_env(read_dotenv(path, required=True))
+        values = load_required_env(path, c.REQUIRED_ENV, allow_empty=c.ENV_ALLOWED_EMPTY)
+        return cls.from_env(values)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "InferenceConfig":
@@ -89,9 +95,14 @@ class InferenceConfig:
 
 
 def validate_timeout(timeout_s: float) -> None:
-    if isinstance(timeout_s, bool) or not isinstance(timeout_s, int | float) or timeout_s <= 0:
+    if (
+        isinstance(timeout_s, bool)
+        or not isinstance(timeout_s, int | float)
+        or not math.isfinite(timeout_s)
+        or timeout_s <= 0
+    ):
         raise InferenceConfigError(
-            "timeout_s must be a positive number.", details={"timeout_s": repr(timeout_s)}
+            "timeout_s must be a finite number greater than 0.", details={"field": "timeout_s"}
         )
 
 
@@ -103,7 +114,7 @@ def validate_max_tokens(max_tokens: int) -> None:
     ):
         raise InferenceConfigError(
             f"max_tokens must be an integer between 1 and {c.MAX_TOKENS_LIMIT}.",
-            details={"max_tokens": repr(max_tokens)},
+            details={"field": "max_tokens"},
         )
 
 
@@ -115,25 +126,30 @@ def validate_temperature(temperature: float) -> None:
     ):
         raise InferenceConfigError(
             f"temperature must be between {c.MIN_TEMPERATURE} and {c.MAX_TEMPERATURE}.",
-            details={"temperature": repr(temperature)},
+            details={"field": "temperature"},
         )
 
 
 def _validate_base_url(base_url: str, allow_remote: bool) -> str:
     url = base_url.strip().rstrip("/")
-    parts = urlsplit(url)
+    details = {"field": "base_url"}
+    try:
+        parts = urlsplit(url)
+        _ = parts.port
+    except ValueError:
+        raise InferenceConfigError("base_url is not a valid URL.", details=details) from None
+    if parts.username is not None or parts.password is not None:
+        raise InferenceConfigError("base_url must not contain credentials.", details=details)
     if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise InferenceConfigError(
-            "base_url must be an absolute http(s) URL.", details={"base_url": base_url}
-        )
+        raise InferenceConfigError("base_url must be an absolute http(s) URL.", details=details)
     if parts.query or parts.fragment:
         raise InferenceConfigError(
-            "base_url must not contain a query or fragment.", details={"base_url": base_url}
+            "base_url must not contain a query or fragment.", details=details
         )
     if not allow_remote and not is_loopback_host(parts.hostname):
         raise InferenceConfigError(
             "base_url must point to a loopback host unless allow_remote is enabled.",
-            details={"host": parts.hostname},
+            details=details,
         )
     return url
 
@@ -143,7 +159,7 @@ def _parse_float(env: Mapping[str, str], name: str) -> float:
     try:
         return float(raw)
     except ValueError as exc:
-        raise InferenceConfigError(f"{name} must be a number.", details={name: raw}) from exc
+        raise InferenceConfigError(f"{name} must be a number.", details={"variable": name}) from exc
 
 
 def _parse_optional_float(env: Mapping[str, str], name: str) -> float | None:
@@ -157,7 +173,9 @@ def _parse_int(env: Mapping[str, str], name: str) -> int:
     try:
         return int(raw)
     except ValueError as exc:
-        raise InferenceConfigError(f"{name} must be an integer.", details={name: raw}) from exc
+        raise InferenceConfigError(
+            f"{name} must be an integer.", details={"variable": name}
+        ) from exc
 
 
 def _parse_bool(env: Mapping[str, str], name: str) -> bool:
@@ -167,4 +185,6 @@ def _parse_bool(env: Mapping[str, str], name: str) -> bool:
         return True
     if value in _FALSE_VALUES:
         return False
-    raise InferenceConfigError(f"{name} must be a boolean (true/false).", details={name: raw})
+    raise InferenceConfigError(
+        f"{name} must be a boolean (true/false).", details={"variable": name}
+    )

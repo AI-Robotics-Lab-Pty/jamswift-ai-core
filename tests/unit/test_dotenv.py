@@ -7,6 +7,7 @@ from jamswift_ai_core.common import (
     EnvFileError,
     ErrorCode,
     JamSwiftError,
+    load_required_env,
     missing_variables,
     parse_dotenv,
     read_dotenv,
@@ -137,3 +138,34 @@ def test_missing_variables_reports_absent_and_blank_in_order() -> None:
 
 def test_missing_variables_allow_empty_still_requires_presence() -> None:
     assert missing_variables({}, ["A"], allow_empty={"A"}) == ["A"]
+
+
+def test_load_required_env_returns_all_values(tmp_path: Path) -> None:
+    path = write_env(tmp_path, "A=1\nB=\nEXTRA=x")
+    assert load_required_env(path, ["A", "B"], allow_empty={"B"}) == {
+        "A": "1",
+        "B": "",
+        "EXTRA": "x",
+    }
+
+
+def test_load_required_env_missing_file_lists_every_name(tmp_path: Path) -> None:
+    with pytest.raises(EnvFileError) as info:
+        load_required_env(tmp_path / "missing.env", ["A", "B"])
+    assert info.value.code is ErrorCode.INVALID_CONFIG
+    assert info.value.details["missing"] == ["A", "B"]
+    assert "A, B" in info.value.message
+
+
+def test_load_required_env_lists_missing_and_blank_names(tmp_path: Path) -> None:
+    path = write_env(tmp_path, "A=1\nB=  \nD=")
+    with pytest.raises(EnvFileError) as info:
+        load_required_env(path, ["A", "B", "C", "D"], allow_empty={"D"})
+    assert info.value.details["missing"] == ["B", "C"]
+
+
+def test_load_required_env_errors_never_expose_values(tmp_path: Path) -> None:
+    path = write_env(tmp_path, "PRESENT=super-secret-value")
+    with pytest.raises(EnvFileError) as info:
+        load_required_env(path, ["PRESENT", "ABSENT"])
+    assert "super-secret-value" not in f"{info.value} {info.value.to_dict()}"

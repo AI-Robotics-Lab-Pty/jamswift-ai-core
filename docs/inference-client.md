@@ -32,14 +32,15 @@ unit tests replace them with fakes and never touch the network.
 `InferenceConfig` is immutable and validated on construction. All configuration comes
 **only from the `.env` file**: the code has no built-in defaults and never reads process
 environment variables. Every variable below must be present in `.env`; a missing one stops
-startup with `INVALID_CONFIG`, listing all missing names. See
+startup with `INVALID_CONFIG`, listing all missing names (all of them when the file
+itself is missing). See
 [Environment file](#environment-file).
 
 | Variable | Field | Rules | Template value |
 |---|---|---|---|
 | `JAMSWIFT_LLM_BASE_URL` | `base_url` | required | `http://127.0.0.1:8080/v1` |
 | `JAMSWIFT_LLM_MODEL` | `model` | may be empty: use the loaded model | empty |
-| `JAMSWIFT_LLM_TIMEOUT_S` | `timeout_s` | required, > 0 | `120` |
+| `JAMSWIFT_LLM_TIMEOUT_S` | `timeout_s` | required, finite and > 0 | `120` |
 | `JAMSWIFT_LLM_MAX_TOKENS` | `max_tokens` | required, 1–16384 | `1024` |
 | `JAMSWIFT_LLM_TEMPERATURE` | `temperature` | may be empty: server default; 0–2 | empty |
 | `JAMSWIFT_LLM_ALLOW_REMOTE` | `allow_remote` | required, boolean | `false` |
@@ -49,9 +50,15 @@ Booleans accept `true/false`, `yes/no`, `on/off` and `1/0`.
 
 Validation rules:
 
-- `base_url` must be an absolute `http(s)` URL with no query or fragment.
+- `base_url` must be an absolute `http(s)` URL with a valid port and no credentials
+  (`user:password@`), query or fragment.
 - It must point to a loopback host unless `allow_remote=True` is set explicitly.
+- `timeout_s` must be finite: `nan` and `inf` are rejected.
 - System proxy settings are ignored, so local traffic never goes through a proxy.
+- HTTP redirects are never followed. A `3xx` from the server becomes
+  `UPSTREAM_HTTP_ERROR`, so a redirect cannot send prompts to another host.
+- Configuration errors name the field (`details.field`) or variable
+  (`details.variable`) but never include its value.
 
 ### Environment file
 

@@ -8,7 +8,8 @@ import urllib.error
 import urllib.request
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Protocol
+from email.message import Message
+from typing import IO, Protocol
 
 from jamswift_ai_core.inference.constants import MAX_RESPONSE_BYTES
 from jamswift_ai_core.inference.errors import (
@@ -44,16 +45,37 @@ class HttpTransport(Protocol):
     ) -> HttpResponse: ...
 
 
+class _RejectRedirects(urllib.request.HTTPRedirectHandler):
+    """Never follow redirects: a 3xx is returned to the caller as a normal response."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: IO[bytes],
+        code: int,
+        msg: str,
+        headers: Message,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        return None
+
+
 class UrllibTransport:
     """:class:`HttpTransport` backed by :mod:`urllib.request`.
 
-    System proxy settings are ignored on purpose so that local inference traffic
-    never leaves the machine through a proxy.
+    Local inference traffic must never leave the configured host:
+
+    * System proxy settings are ignored, so traffic never goes through a proxy.
+    * HTTP redirects are never followed. A 3xx response is returned as an
+      :class:`HttpResponse`, which the client reports as ``UPSTREAM_HTTP_ERROR``,
+      so a redirect cannot send prompts to another host.
     """
 
     def __init__(self, max_response_bytes: int = MAX_RESPONSE_BYTES) -> None:
         self._max_response_bytes = max_response_bytes
-        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self._opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), _RejectRedirects()
+        )
 
     def request(
         self,

@@ -71,20 +71,48 @@ def read_dotenv(path: str | os.PathLike[str], *, required: bool = False) -> dict
             or contains an invalid line.
     """
     file_path = Path(path)
-    try:
-        text = file_path.read_text(encoding="utf-8-sig")
-    except FileNotFoundError:
+    text = _read_text(file_path)
+    if text is None:
         if required:
-            raise EnvFileError(
-                "Environment file not found.", details={"path": str(file_path)}
-            ) from None
+            raise EnvFileError("Environment file not found.", details={"path": str(file_path)})
         return {}
-    except (OSError, UnicodeDecodeError) as exc:
-        raise EnvFileError(
-            "Environment file could not be read.",
-            details={"path": str(file_path), "reason": type(exc).__name__},
-        ) from exc
     return parse_dotenv(text, source=str(file_path))
+
+
+def load_required_env(
+    path: str | os.PathLike[str],
+    required: Iterable[str],
+    *,
+    allow_empty: Collection[str] = (),
+) -> dict[str, str]:
+    """Read a ``.env`` file that must define every name in ``required``.
+
+    Returns:
+        All values parsed from the file.
+
+    Raises:
+        EnvFileError: ``INVALID_CONFIG``. When the file is missing, or variables are
+            missing or blank (see :func:`missing_variables`), ``details["missing"]``
+            lists every missing name. Values are never included.
+    """
+    file_path = Path(path)
+    names = list(required)
+    text = _read_text(file_path)
+    if text is None:
+        raise EnvFileError(
+            "Environment file not found; every required variable is missing: "
+            + ", ".join(names)
+            + ".",
+            details={"path": str(file_path), "missing": names},
+        )
+    values = parse_dotenv(text, source=str(file_path))
+    missing = missing_variables(values, names, allow_empty=allow_empty)
+    if missing:
+        raise EnvFileError(
+            "Missing required variables in the .env file: " + ", ".join(missing) + ".",
+            details={"path": str(file_path), "missing": missing},
+        )
+    return values
 
 
 def missing_variables(
@@ -103,6 +131,18 @@ def missing_variables(
         for name in required
         if name not in values or (name not in allow_empty and not values[name].strip())
     ]
+
+
+def _read_text(file_path: Path) -> str | None:
+    try:
+        return file_path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeDecodeError) as exc:
+        raise EnvFileError(
+            "Environment file could not be read.",
+            details={"path": str(file_path), "reason": type(exc).__name__},
+        ) from exc
 
 
 def _parse_value(raw: str, source: str, number: int) -> str:
