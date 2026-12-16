@@ -71,6 +71,10 @@ pytest                                                       # unit tests, no se
 pytest -m integration   # live server, opt-in: JAMSWIFT_LLM_INTEGRATION=1 in .env
 ```
 
+GitHub Actions runs the same lint and unit test checks on every push and pull request to
+`main`, on Ubuntu and Windows ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+Integration tests are skipped there because CI has no `.env` and no llama.cpp server.
+
 ## Documentation
 
 - [Inference client](docs/inference-client.md): configuration, public API, error codes.

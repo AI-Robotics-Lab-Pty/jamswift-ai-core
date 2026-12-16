@@ -62,5 +62,5 @@ Security and robotics boundaries
 Current milestone
 - Sprint 01, AI-01 (issue #1): local inference client and loopback-only local API, implemented on main. Verified on the owner's PC: 248 tests passing including 4 live integration tests, and manual end-to-end tests of the local API from Insomnia. The issue stays open until the owner decides to close it; only the owner closes it.
 - AI-02 (task router), MCP integration, and robotics integration are subsequent work; do not implement them opportunistically.
-- The three-model API and initial speed benchmark were validated on the owner's PC. Model quality, agent integration, and CI are not yet verified. A GitHub Actions CI workflow is proposed but not created.
+- The three-model API and initial speed benchmark were validated on the owner's PC. Model quality and agent integration are not yet verified. CI: .github/workflows/ci.yml runs Ruff and unit tests on Ubuntu and Windows (Python 3.12) for pushes and pull requests to main, with read-only permissions and actions pinned by full commit SHA; integration tests skip there.
 - The current issue and owner-approved acceptance criteria are the source of truth. The new repository has its own history; never assume old issue numbers or branches are still valid.
