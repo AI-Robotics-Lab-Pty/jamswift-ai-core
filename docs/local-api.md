@@ -12,6 +12,15 @@ curl or similar tools. It uses only the standard library.
   included.
 - Request bodies are limited to 1 MiB. JSON input is validated by DTOs before it
   reaches the client, and unknown fields are rejected.
+- Each socket read or write times out after 10 s, so a client that declares a body
+  and never sends it cannot block the server indefinitely.
+- A request rejected before its body is read (413 `PAYLOAD_TOO_LARGE`, or an invalid
+  `Content-Length`) is answered with `Connection: close`. The server then closes its
+  sending side and discards incoming data in 64 KiB chunks, up to 1 MiB, before
+  closing the socket. No read starts after a 2 s deadline and each read waits at most
+  2 s, so this phase lasts no more than about 4 s. Closing a socket with unread data makes TCP
+  send a reset, and on Windows a reset discards the response before the client can
+  read it. A client that keeps sending past those limits may still see a reset.
 - Internal exception details are never returned to the caller. The response only
   contains `INTERNAL_ERROR`, and the details go to the server log.
 - The upstream server's `/models` arguments (file paths, ports) are not exposed.
