@@ -23,8 +23,8 @@ Development workflow
 4. Implement the smallest maintainable change for the assigned issue. Do not silently alter other repositories, rewrite history, or expand the scope.
 5. Run applicable checks (pytest and Ruff), report actual results and any limitations; never claim unrun checks passed.
 6. Summarize changed files, test commands/results, risks, and remaining work for owner review. Suggest the git add/commit/push commands with a Conventional Commit message ending in "Refs #<issue>"; the owner reviews and runs them.
-8. Never add AI attribution anywhere: no Co-Authored-By trailers, no "Generated with" lines, no mentions of AI in commits, PRs, issues, or other GitHub content. The repository is public.
 7. Claude never merges, closes issues, changes project statuses, or publishes releases. Apply Semantic Versioning. Do not duplicate existing issues, labels, or repositories.
+8. Never add AI attribution anywhere: no Co-Authored-By trailers, no "Generated with" lines, no mentions of AI in commits, PRs, issues, or other GitHub content. The repository is public.
 Engineering standards
 - Target Python 3.12. Use type hints, clear interfaces, small modules, predictable errors, and dependency injection for testability.
 - Do not write comments or docstrings: no # comments and no docstrings in code or tests, and no comments in pyproject.toml, .env.example, or the CI workflow. This includes type: ignore and noqa directives. Explanations belong in docs/.
@@ -34,6 +34,7 @@ Engineering standards
 - Keep dependencies minimal; inspect existing configuration first and justify new dependencies before installation.
 - Use pytest for unit/integration tests and Ruff for linting/formatting. Mock inference in unit tests; make tests against live llama.cpp explicit and opt-in.
 - Document setup, configuration, public interfaces, error cases, and reproducible validation steps.
+- Every new capability must be exposed through a documented loopback-only API endpoint, with example requests, so the owner can test and debug it manually (for example from Insomnia) and verify that no responses, errors, or logs leak secrets, .env values, local paths, or personal data. Work is complete only after the owner validates it through the API.
 - Prefer deterministic, bounded tests; do not require a local GPU, model downloads, or cloud APIs in CI.
 - Use GitHub-hosted CI runners, least-privilege permissions, pinned full commit SHAs for Actions, and no automatic merges.
 Local inference environment
@@ -61,7 +62,9 @@ Security and robotics boundaries
 - Any agent-generated robot action must pass a strict validated interface with an allowlist, bounds, timeouts, and safe-stop behavior. This repository must not bypass Robot Bridge or ROS 2 adapters.
 - Keep the local model client independent from external robotics services; run simulation integration only when the corresponding issue is authorized.
 Current milestone
-- Sprint 01, AI-01 (issue #1): local inference client and loopback-only local API, implemented on main. Verified on the owner's PC: 248 tests passing including 4 live integration tests, and manual end-to-end tests of the local API from Insomnia. The issue stays open until the owner decides to close it; only the owner closes it.
-- AI-02 (task router), MCP integration, and robotics integration are subsequent work; do not implement them opportunistically.
-- The three-model API and initial speed benchmark were validated on the owner's PC. Model quality and agent integration are not yet verified. CI: .github/workflows/ci.yml runs Ruff and unit tests on Ubuntu and Windows (Python 3.12) for pushes and pull requests to main, with read-only permissions and actions pinned by full commit SHA; integration tests skip there.
+- AI-01 (GitHub issue #2, closed and completed): local inference client and loopback-only local API in package ai_core (distribution ai-core, base exception AiCoreError).
+- Commit 97bdbd6 corrected Windows TCP connection handling for requests rejected before their body is read (HTTP 413 and invalid Content-Length).
+- CI: .github/workflows/ci.yml runs Ruff and unit tests on Ubuntu and Windows (Python 3.12) for pushes and pull requests to main, with read-only permissions and actions pinned by full commit SHA. Run 50008567125 on 97bdbd6 succeeded: Windows 286 passed, 4 skipped; Ubuntu 286 passed, 4 skipped. The skipped tests are the live integration tests, which are not executed in CI.
+- The three-model API and initial speed benchmark were validated earlier on the owner's PC. Model quality and agent integration are not yet verified.
+- AI-02 (task router) is pending owner approval. MCP integration, local agents, and robotics integration remain unimplemented; do not implement them opportunistically.
 - The current issue and owner-approved acceptance criteria are the source of truth. The new repository has its own history; never assume old issue numbers or branches are still valid.
