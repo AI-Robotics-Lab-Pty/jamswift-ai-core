@@ -1,20 +1,11 @@
-"""Base exception carrying a stable :class:`ErrorCode`."""
-
 from collections.abc import Mapping
 from http import HTTPStatus
 from typing import ClassVar
 
-from jamswift_ai_core.common.error_codes import ErrorCode, ErrorSpec, get_error_spec
+from ai_core.common.error_codes import ErrorCode, ErrorSpec, get_error_spec
 
 
-class JamSwiftError(Exception):
-    """Root of every error raised by this package.
-
-    Subclasses set :attr:`default_code`; a specific code may also be passed per
-    instance. ``details`` holds JSON-serializable context and must never contain
-    secrets.
-    """
-
+class AiCoreError(Exception):
     default_code: ClassVar[ErrorCode] = ErrorCode.INTERNAL_ERROR
 
     def __init__(
@@ -39,7 +30,6 @@ class JamSwiftError(Exception):
         return self.spec.retryable
 
     def to_dict(self) -> dict[str, object]:
-        """Serialize to the ``{"code", "message", "details"}`` shape used by the API."""
         return {"code": str(self.code), "message": self.message, "details": dict(self.details)}
 
     def __str__(self) -> str:

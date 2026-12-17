@@ -1,8 +1,6 @@
-"""Local inference client for the llama.cpp OpenAI-compatible server."""
-
-from jamswift_ai_core.inference.client import LocalInferenceClient
-from jamswift_ai_core.inference.config import InferenceConfig
-from jamswift_ai_core.inference.errors import (
+from ai_core.inference.client import LocalInferenceClient
+from ai_core.inference.config import InferenceConfig
+from ai_core.inference.errors import (
     IncompleteResponseError,
     InferenceConfigError,
     InferenceConnectionError,
@@ -14,7 +12,7 @@ from jamswift_ai_core.inference.errors import (
     NoModelAvailableError,
     ResponseTooLargeError,
 )
-from jamswift_ai_core.inference.models import (
+from ai_core.inference.models import (
     ChatMessage,
     ChatResult,
     CompletionStatus,
@@ -23,7 +21,7 @@ from jamswift_ai_core.inference.models import (
     ServerTimings,
     Usage,
 )
-from jamswift_ai_core.inference.transport import HttpResponse, HttpTransport, UrllibTransport
+from ai_core.inference.transport import HttpResponse, HttpTransport, UrllibTransport
 
 __all__ = [
     "ChatMessage",

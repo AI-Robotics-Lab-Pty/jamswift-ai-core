@@ -1,12 +1,12 @@
-# jamswift-ai-core
-Local AI inference engine for the JamSwift ecosystem, integrating LLMs, llama.cpp, GPU acceleration, model management, and performance benchmarking for intelligent agents and robotic systems.
+# AI Core
+Local AI inference engine integrating LLMs, llama.cpp, GPU acceleration, model management, and performance benchmarking for intelligent agents and robotic systems.
 
 ## Status
 
 | Component | State |
 |---|---|
-| Local inference client (AI-01) | Implemented: `jamswift_ai_core.inference` |
-| Local HTTP API for manual testing | Implemented: `jamswift_ai_core.api` (loopback only) |
+| Local inference client (AI-01) | Implemented: `ai_core.inference` |
+| Local HTTP API for manual testing | Implemented: `ai_core.api` (loopback only) |
 | Task router (AI-02), MCP integration | Planned, not implemented |
 
 ## Requirements
@@ -24,7 +24,7 @@ python -m pip install pytest ruff
 ```
 
 Optionally install the package in editable mode (needed to import it outside the
-repository or to use the `jamswift-ai-api` command):
+repository or to use the `ai-core-api` command):
 
 ```powershell
 python -m pip install -e ".[dev]"
@@ -46,7 +46,7 @@ Edit `.env` for your machine. Every variable must be present; startup fails with
 ## Quick start
 
 ```python
-from jamswift_ai_core.inference import ChatMessage, InferenceConfig, LocalInferenceClient
+from ai_core.inference import ChatMessage, InferenceConfig, LocalInferenceClient
 
 client = LocalInferenceClient(InferenceConfig.from_env_file())
 print([m.id for m in client.list_models() if m.is_loaded])
@@ -59,7 +59,7 @@ Run the local API (for Insomnia or curl):
 
 ```powershell
 $env:PYTHONPATH = "src"   # not needed after an editable install
-python -m jamswift_ai_core.api
+python -m ai_core.api
 ```
 
 ## Checks
@@ -68,7 +68,7 @@ python -m jamswift_ai_core.api
 ruff check .
 ruff format --check .
 pytest                                                       # unit tests, no server needed
-pytest -m integration   # live server, opt-in: JAMSWIFT_LLM_INTEGRATION=1 in .env
+pytest -m integration   # live server, opt-in: LLM_INTEGRATION=1 in .env
 ```
 
 GitHub Actions runs the same lint and unit test checks on every push and pull request to

@@ -1,17 +1,17 @@
 import pytest
 
-from helpers import chat_payload, models_payload
-from jamswift_ai_core.api.dto import (
+from ai_core.api.dto import (
     MAX_MESSAGES,
     ChatRequestDTO,
     ChatResponseDTO,
     ErrorResponseDTO,
     ModelListDTO,
 )
-from jamswift_ai_core.api.errors import RequestValidationError
-from jamswift_ai_core.common import ErrorCode
-from jamswift_ai_core.inference import MessageRole, ModelNotFoundError
-from jamswift_ai_core.inference.parsing import parse_chat_completion, parse_models
+from ai_core.api.errors import RequestValidationError
+from ai_core.common import ErrorCode
+from ai_core.inference import MessageRole, ModelNotFoundError
+from ai_core.inference.parsing import parse_chat_completion, parse_models
+from helpers import chat_payload, models_payload
 
 
 class TestChatRequestDTO:

@@ -1,6 +1,6 @@
-JamSwift AI Core — Claude Code instructions
+AI Core — Claude Code instructions
 Mission and scope
-- Project: JamSwiftDev AI & Robotics Lab. Local First · Cloud When Needed · Modular by Design.
+- Project: AI & Robotics Lab. Local First · Cloud When Needed · Modular by Design.
 - This repository owns local inference, model management, task routing, agent orchestration, MCP integration, and benchmarking.
 - System architecture and development standards belong in jamswift-lab; TCP/JSON transport belongs in jamswift-robot-bridge; ROS 2/Webots simulation belongs in jamswift-robotics.
 - All robotics is virtual. Do not move physical hardware or introduce physical robot dependencies.
@@ -8,10 +8,10 @@ Strict workspace isolation — mandatory
 - This file applies only to the root of AI-Robotics-Lab-Pty/jamswift-ai-core. Use a fresh Claude Code session opened exclusively in this repository, never its parent or a multi-repository workspace.
 - Before planning, confirm the current directory is the owner-approved checkout of jamswift-ai-core, on branch main, with remote AI-Robotics-Lab-Pty/jamswift-ai-core. If the repository, branch, or issue is uncertain, STOP and ask. Do not switch directories to repair a mismatch.
 - Never read, edit, or create files in sibling repositories or outside the approved checkout. Do not modify .git, credentials, Claude permission settings, or repository configuration.
-- JamSwiftDev alone performs ALL Git and GitHub write operations: branch creation/switching, staging, commits, pushes, pull requests, merging, issue/project updates, and releases. Claude must not run Git/GitHub write commands directly, through scripts, MCP, alternative shells, or API calls. Offer suggested commands and PR text for the owner to review instead.
+- The Project Owner alone performs ALL Git and GitHub write operations: branch creation/switching, staging, commits, pushes, pull requests, merging, issue/project updates, and releases. Claude must not run Git/GitHub write commands directly, through scripts, MCP, alternative shells, or API calls. Offer suggested commands and PR text for the owner to review instead.
 - Start in planning mode; no file mutations until the owner explicitly approves the plan and active scope. When approved, write code and tests only within that checkout. Never auto-approve permissions or broaden tool access.
 Responsibilities
-- JamSwiftDev (Project Owner): reviews code quality, validates results, approves changes and merges, and makes final decisions.
+- Project Owner: reviews code quality, validates results, approves changes and merges, and makes final decisions.
 - ChatGPT (Technical Lead/PM): architecture, research, planning, acceptance criteria, GitHub tracking, and technical documentation.
 - Claude Code (Senior Software Engineer): design and implement assigned code, tests, refactors, integration, and drafting PR text for owner review.
 - Local AI agents: bounded assistance with code, tests, logs, docs, and review suggestions. Their output is untrusted until validated.
@@ -27,7 +27,8 @@ Development workflow
 7. Claude never merges, closes issues, changes project statuses, or publishes releases. Apply Semantic Versioning. Do not duplicate existing issues, labels, or repositories.
 Engineering standards
 - Target Python 3.12. Use type hints, clear interfaces, small modules, predictable errors, and dependency injection for testability.
-- Do not write # comments in code or in pyproject.toml, including type: ignore and noqa directives. Docstrings are allowed and expected for public modules, classes, and functions.
+- Do not write comments or docstrings: no # comments and no docstrings in code or tests, and no comments in pyproject.toml, .env.example, or the CI workflow. This includes type: ignore and noqa directives. Explanations belong in docs/.
+- Never put the owner's personal name, handle, or contact details in code, tests, package metadata, or docs. Use the neutral names: package ai_core, base error AiCoreError, distribution ai-core, command ai-core-api, settings LLM_* and API_*. Repository identifiers on GitHub stay as they are.
 - All configuration comes only from the .env file (template: .env.example, committed; .env and .env.* are ignored). No built-in defaults for configuration values, no reads of os.environ, and no command-line options that bypass .env. A missing file or variable must fail with INVALID_CONFIG listing every missing name. Protocol constants and safety limits stay in code.
 - Add every new setting to .env.example and the documentation, and ask the owner to add it to their .env. Never read, print, or edit the owner's .env values without explicit approval; checking variable names is allowed.
 - Keep dependencies minimal; inspect existing configuration first and justify new dependencies before installation.
@@ -38,9 +39,9 @@ Engineering standards
 Local inference environment
 - Windows 11; WSL2 Ubuntu 24.04 is available. ROS 2 Jazzy and Webots run in the lab environment.
 - AMD Radeon RX 9070 XT (16 GB dedicated VRAM), 32 GB system RAM. Use the existing Vulkan llama.cpp build. Do not suggest CUDA; investigate HIP/ROCm only with an approved justification.
-- llama.cpp API base URL: http://127.0.0.1:8080/v1, set through JAMSWIFT_LLM_BASE_URL in .env. Discover available model IDs via GET /models and generate with POST /chat/completions relative to the base URL.
+- llama.cpp API base URL: http://127.0.0.1:8080/v1, set through LLM_BASE_URL in .env. Discover available model IDs via GET /models and generate with POST /chat/completions relative to the base URL.
 - The server runs in router mode: GET /models reports status loaded/unloaded, and requesting an unloaded model loads it and may unload the current one. gpt-oss spends tokens on reasoning; use max_tokens of 512 or more.
-- The live server is reachable only from Windows, not from WSL. Run integration tests from Windows with JAMSWIFT_LLM_INTEGRATION=1 in .env (owner sets it).
+- The live server is reachable only from Windows, not from WSL. Run integration tests from Windows with LLM_INTEGRATION=1 in .env (owner sets it).
 - Observed model IDs: Qwen3.5-9B-Q4_K_M, gpt-oss-20b-MXFP4, qwen2.5-coder-14b-instruct-q4_k_m. Recheck the live API; do not assume they are always loaded or available.
 - Current server configuration includes one loaded model at a time and a 16,384-token context. Preserve this baseline unless the owner approves changes.
 - Design for bounded requests, configurable timeouts and token budgets, typed errors, and explicit handling of unavailable models, malformed responses, HTTP failures, empty final content, and truncated responses.

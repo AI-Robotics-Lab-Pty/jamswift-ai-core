@@ -1,14 +1,3 @@
-"""Centralized error constants.
-
-Every error raised by this package carries an :class:`ErrorCode`. The code values are
-stable, machine-readable identifiers and part of the public API: callers, the local
-HTTP API and future components (task router, MCP adapter) must branch on the code,
-never on the human-readable message.
-
-:data:`ERROR_CATALOG` is the single source of truth for each code's category, HTTP
-status (used by the local API), default message and retry hint.
-"""
-
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -18,8 +7,6 @@ from typing import Final
 
 
 class ErrorCategory(StrEnum):
-    """Broad grouping of error codes."""
-
     CONFIGURATION = "CONFIGURATION"
     UPSTREAM = "UPSTREAM"
     MODEL = "MODEL"
@@ -29,8 +16,6 @@ class ErrorCategory(StrEnum):
 
 
 class ErrorCode(StrEnum):
-    """Stable error identifiers. Never rename or reuse a value."""
-
     INVALID_CONFIG = "INVALID_CONFIG"
 
     UPSTREAM_CONNECTION_FAILED = "UPSTREAM_CONNECTION_FAILED"
@@ -58,17 +43,6 @@ class ErrorCode(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ErrorSpec:
-    """Static metadata describing one error code.
-
-    Attributes:
-        code: The error code this spec describes.
-        category: Broad grouping of the error.
-        http_status: Status returned by the local HTTP API for this error.
-        message: Default human-readable message.
-        retryable: Hint that a *bounded* retry may succeed. Callers decide; this
-            package never retries automatically.
-    """
-
     code: ErrorCode
     category: ErrorCategory
     http_status: HTTPStatus
@@ -207,5 +181,4 @@ ERROR_CATALOG: Final[Mapping[ErrorCode, ErrorSpec]] = MappingProxyType(
 
 
 def get_error_spec(code: ErrorCode) -> ErrorSpec:
-    """Return the catalog entry for ``code``."""
     return ERROR_CATALOG[code]

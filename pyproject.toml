@@ -3,13 +3,12 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "jamswift-ai-core"
+name = "ai-core"
 version = "0.1.0"
-description = "Local AI inference client and services for the JamSwift AI & Robotics Lab."
+description = "Local AI inference client and services."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { file = "LICENSE" }
-authors = [{ name = "JamSwiftDev" }]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
@@ -26,20 +25,20 @@ dev = [
 ]
 
 [project.scripts]
-jamswift-ai-api = "jamswift_ai_core.api.__main__:main"
+ai-core-api = "ai_core.api.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-jamswift_ai_core = ["py.typed"]
+ai_core = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
 addopts = "-ra --strict-markers"
 markers = [
-    "integration: tests against the live local llama.cpp server (opt-in via JAMSWIFT_LLM_INTEGRATION=1)",
+    "integration: tests against the live local llama.cpp server (opt-in via LLM_INTEGRATION=1)",
 ]
 
 [tool.ruff]
@@ -63,5 +62,5 @@ select = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"src/jamswift_ai_core/api/server.py" = ["N802"]
+"src/ai_core/api/server.py" = ["N802"]
 "tests/**" = ["N802"]

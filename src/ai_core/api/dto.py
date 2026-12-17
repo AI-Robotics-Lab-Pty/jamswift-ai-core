@@ -1,22 +1,15 @@
-"""Data Transfer Objects for the local HTTP API.
-
-Request DTOs validate untrusted JSON input before it reaches the inference client.
-Response DTOs define the exact JSON shape returned to API consumers, independent of
-the internal domain types.
-"""
-
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from typing import Final
 
-from jamswift_ai_core.api.errors import RequestValidationError
-from jamswift_ai_core.common.exceptions import JamSwiftError
-from jamswift_ai_core.inference.constants import (
+from ai_core.api.errors import RequestValidationError
+from ai_core.common.exceptions import AiCoreError
+from ai_core.inference.constants import (
     MAX_TEMPERATURE,
     MAX_TOKENS_LIMIT,
     MIN_TEMPERATURE,
 )
-from jamswift_ai_core.inference.models import ChatMessage, ChatResult, MessageRole, ModelInfo
+from ai_core.inference.models import ChatMessage, ChatResult, MessageRole, ModelInfo
 
 MAX_MESSAGES: Final = 100
 MAX_CONTENT_CHARS: Final = 100_000
@@ -54,12 +47,6 @@ class MessageDTO:
 
 @dataclass(frozen=True, slots=True)
 class ChatRequestDTO:
-    """Validated body of ``POST /api/v1/chat``.
-
-    Accepts either ``messages`` (a list of ``{role, content}``) or ``prompt`` with an
-    optional ``system`` prompt, but not both.
-    """
-
     messages: tuple[MessageDTO, ...]
     model: str | None = None
     max_tokens: int | None = None
@@ -156,7 +143,7 @@ class ErrorResponseDTO:
     details: dict[str, object]
 
     @classmethod
-    def from_error(cls, error: JamSwiftError) -> "ErrorResponseDTO":
+    def from_error(cls, error: AiCoreError) -> "ErrorResponseDTO":
         return cls(code=str(error.code), message=error.message, details=dict(error.details))
 
     def to_dict(self) -> dict[str, object]:

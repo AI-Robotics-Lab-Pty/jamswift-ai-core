@@ -1,38 +1,36 @@
-"""Client for the local llama.cpp OpenAI-compatible server."""
-
 import json
 import logging
 import time
 from collections.abc import Callable, Sequence
 from http import HTTPStatus
 
-from jamswift_ai_core.common.error_codes import ErrorCode
-from jamswift_ai_core.inference.config import (
+from ai_core.common.error_codes import ErrorCode
+from ai_core.inference.config import (
     InferenceConfig,
     validate_max_tokens,
     validate_temperature,
 )
-from jamswift_ai_core.inference.constants import CHAT_COMPLETIONS_PATH, MODELS_PATH
-from jamswift_ai_core.inference.errors import (
+from ai_core.inference.constants import CHAT_COMPLETIONS_PATH, MODELS_PATH
+from ai_core.inference.errors import (
     IncompleteResponseError,
     InferenceConfigError,
     InferenceHTTPError,
     ModelNotFoundError,
     NoModelAvailableError,
 )
-from jamswift_ai_core.inference.models import (
+from ai_core.inference.models import (
     ChatMessage,
     ChatResult,
     CompletionStatus,
     ModelInfo,
 )
-from jamswift_ai_core.inference.parsing import (
+from ai_core.inference.parsing import (
     decode_json,
     extract_upstream_error,
     parse_chat_completion,
     parse_models,
 )
-from jamswift_ai_core.inference.transport import HttpResponse, HttpTransport, UrllibTransport
+from ai_core.inference.transport import HttpResponse, HttpTransport, UrllibTransport
 
 logger = logging.getLogger(__name__)
 
@@ -44,17 +42,6 @@ _INCOMPLETE_CODES: dict[CompletionStatus, ErrorCode] = {
 
 
 class LocalInferenceClient:
-    """Synchronous client for model discovery and chat completions.
-
-    The client performs exactly one upstream generation request per :meth:`chat`
-    call and never retries automatically.
-
-    Args:
-        config: Client settings, normally :meth:`InferenceConfig.from_env_file`.
-        transport: HTTP transport; defaults to :class:`UrllibTransport`.
-        clock: Monotonic clock in seconds used for latency measurement.
-    """
-
     def __init__(
         self,
         config: InferenceConfig,
@@ -71,18 +58,10 @@ class LocalInferenceClient:
         return self._config
 
     def list_models(self) -> list[ModelInfo]:
-        """Return the models advertised by ``GET /models``."""
         response, _ = self._send("GET", MODELS_PATH)
         return parse_models(decode_json(response.body, context="GET /models"))
 
     def resolve_model(self, model: str | None = None) -> str:
-        """Choose the model for a request.
-
-        Precedence: explicit ``model``, then ``config.model``, then the first model
-        reported as loaded. When the server does not report statuses and exposes a
-        single model, that model is used. Explicit models are checked against
-        ``GET /models`` when ``config.validate_model`` is enabled.
-        """
         chosen = model if model is not None else self._config.model
         if chosen is not None:
             if not chosen.strip():
@@ -115,20 +94,6 @@ class LocalInferenceClient:
         temperature: float | None = None,
         require_complete: bool = True,
     ) -> ChatResult:
-        """Generate a chat completion.
-
-        Args:
-            messages: Conversation to send; must not be empty.
-            model: Model ID; see :meth:`resolve_model`.
-            max_tokens: Generation budget; defaults to ``config.max_tokens``.
-            temperature: Sampling temperature; defaults to ``config.temperature``.
-            require_complete: When True (default), raise
-                :class:`IncompleteResponseError` for empty, truncated or unexpectedly
-                finished responses. When False, return the result with its ``status``.
-
-        Raises:
-            InferenceError: Any subclass, identified by its ``code``.
-        """
         if not messages:
             raise InferenceConfigError("messages must contain at least one message.")
         budget = max_tokens if max_tokens is not None else self._config.max_tokens

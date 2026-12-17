@@ -1,16 +1,7 @@
 import pytest
 
-from helpers import (
-    MODEL_LOADED,
-    MODEL_UNLOADED,
-    FakeClock,
-    FakeTransport,
-    chat_payload,
-    make_config,
-    models_payload,
-)
-from jamswift_ai_core.common import ErrorCode
-from jamswift_ai_core.inference import (
+from ai_core.common import ErrorCode
+from ai_core.inference import (
     ChatMessage,
     CompletionStatus,
     IncompleteResponseError,
@@ -22,6 +13,15 @@ from jamswift_ai_core.inference import (
     MalformedResponseError,
     ModelNotFoundError,
     NoModelAvailableError,
+)
+from helpers import (
+    MODEL_LOADED,
+    MODEL_UNLOADED,
+    FakeClock,
+    FakeTransport,
+    chat_payload,
+    make_config,
+    models_payload,
 )
 
 BASE = "http://127.0.0.1:8080/v1"

@@ -1,9 +1,3 @@
-"""HTTP transport abstraction.
-
-The client depends on the :class:`HttpTransport` protocol so tests can inject a fake
-transport. :class:`UrllibTransport` is the default, standard-library implementation.
-"""
-
 import urllib.error
 import urllib.request
 from collections.abc import Mapping
@@ -11,8 +5,8 @@ from dataclasses import dataclass, field
 from email.message import Message
 from typing import IO, Protocol
 
-from jamswift_ai_core.inference.constants import MAX_RESPONSE_BYTES
-from jamswift_ai_core.inference.errors import (
+from ai_core.inference.constants import MAX_RESPONSE_BYTES
+from ai_core.inference.errors import (
     InferenceConnectionError,
     InferenceTimeoutError,
     ResponseTooLargeError,
@@ -27,13 +21,6 @@ class HttpResponse:
 
 
 class HttpTransport(Protocol):
-    """Performs one HTTP request.
-
-    Implementations return non-2xx responses as :class:`HttpResponse` (they do not
-    raise for HTTP status) and raise :class:`InferenceConnectionError` or
-    :class:`InferenceTimeoutError` for transport failures.
-    """
-
     def request(
         self,
         method: str,
@@ -46,8 +33,6 @@ class HttpTransport(Protocol):
 
 
 class _RejectRedirects(urllib.request.HTTPRedirectHandler):
-    """Never follow redirects: a 3xx is returned to the caller as a normal response."""
-
     def redirect_request(
         self,
         req: urllib.request.Request,
@@ -61,16 +46,6 @@ class _RejectRedirects(urllib.request.HTTPRedirectHandler):
 
 
 class UrllibTransport:
-    """:class:`HttpTransport` backed by :mod:`urllib.request`.
-
-    Local inference traffic must never leave the configured host:
-
-    * System proxy settings are ignored, so traffic never goes through a proxy.
-    * HTTP redirects are never followed. A 3xx response is returned as an
-      :class:`HttpResponse`, which the client reports as ``UPSTREAM_HTTP_ERROR``,
-      so a redirect cannot send prompts to another host.
-    """
-
     def __init__(self, max_response_bytes: int = MAX_RESPONSE_BYTES) -> None:
         self._max_response_bytes = max_response_bytes
         self._opener = urllib.request.build_opener(

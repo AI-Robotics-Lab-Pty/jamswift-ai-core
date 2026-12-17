@@ -1,18 +1,13 @@
-"""Inference client configuration, loaded only from the ``.env`` file.
-
-Validation errors name the offending field or variable but never include its value.
-"""
-
 import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from jamswift_ai_core.common.dotenv import DEFAULT_ENV_FILE, load_required_env, missing_variables
-from jamswift_ai_core.common.network import is_loopback_host
-from jamswift_ai_core.inference import constants as c
-from jamswift_ai_core.inference.errors import InferenceConfigError
+from ai_core.common.dotenv import DEFAULT_ENV_FILE, load_required_env, missing_variables
+from ai_core.common.network import is_loopback_host
+from ai_core.inference import constants as c
+from ai_core.inference.errors import InferenceConfigError
 
 _TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 _FALSE_VALUES = frozenset({"0", "false", "no", "off"})
@@ -20,22 +15,6 @@ _FALSE_VALUES = frozenset({"0", "false", "no", "off"})
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class InferenceConfig:
-    """Immutable, validated settings for :class:`LocalInferenceClient`.
-
-    Every field is required: there are no built-in defaults. Build it with
-    :meth:`from_env_file` so that all values come from the ``.env`` file.
-
-    Attributes:
-        base_url: OpenAI-compatible base URL, including ``/v1``.
-        model: Default model ID. ``None`` selects the model currently loaded.
-        timeout_s: Socket timeout in seconds for each request.
-        max_tokens: Default generation budget (``max_tokens``).
-        temperature: Default sampling temperature; ``None`` uses the server default.
-        allow_remote: Allow a non-loopback ``base_url``.
-        validate_model: Check an explicitly requested model against ``GET /models``
-            before generating.
-    """
-
     base_url: str
     model: str | None
     timeout_s: float
@@ -55,28 +34,11 @@ class InferenceConfig:
 
     @classmethod
     def from_env_file(cls, path: str | os.PathLike[str] = DEFAULT_ENV_FILE) -> "InferenceConfig":
-        """Read the ``.env`` file at ``path`` and build the configuration from it.
-
-        Raises:
-            EnvFileError: The file is missing (every required variable is listed in
-                ``details["missing"]``), unreadable, malformed, or lacks variables.
-            InferenceConfigError: A value is invalid.
-        """
         values = load_required_env(path, c.REQUIRED_ENV, allow_empty=c.ENV_ALLOWED_EMPTY)
         return cls.from_env(values)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "InferenceConfig":
-        """Build a configuration from parsed ``.env`` values.
-
-        Every ``JAMSWIFT_LLM_*`` variable in :data:`constants.REQUIRED_ENV` must be
-        present. ``JAMSWIFT_LLM_MODEL`` and ``JAMSWIFT_LLM_TEMPERATURE`` may be empty
-        (loaded model and server default); the others need a value.
-
-        Raises:
-            InferenceConfigError: Variables are missing (all of them are listed in
-                ``details["missing"]``) or a value is invalid.
-        """
         missing = missing_variables(env, c.REQUIRED_ENV, allow_empty=c.ENV_ALLOWED_EMPTY)
         if missing:
             raise InferenceConfigError(

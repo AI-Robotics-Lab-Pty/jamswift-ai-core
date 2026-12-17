@@ -18,19 +18,20 @@ curl or similar tools. It uses only the standard library.
 
 ## Running
 
+Run from the repository root:
+
 ```powershell
-cd jamswift-ai-core
 .\.venv\Scripts\Activate.ps1
 $env:PYTHONPATH = "src"          # not needed after `pip install -e .`
-python -m jamswift_ai_core.api   # host and port from .env
+python -m ai_core.api   # host and port from .env
 ```
 
 All settings come only from the `.env` file (copy `.env.example`). Process environment
 variables are ignored. Required variables:
 
-- `JAMSWIFT_API_HOST`: bind address; must be loopback (`127.0.0.1`, `::1`, `localhost`).
-- `JAMSWIFT_API_PORT`: integer 1-65535.
-- Every `JAMSWIFT_LLM_*` variable described in [inference-client.md](inference-client.md).
+- `API_HOST`: bind address; must be loopback (`127.0.0.1`, `::1`, `localhost`).
+- `API_PORT`: integer 1-65535.
+- Every `LLM_*` variable described in [inference-client.md](inference-client.md).
 
 Options:
 
@@ -78,7 +79,7 @@ Request body (`ChatRequestDTO`): send **either** `messages` **or** `prompt`, nev
 | `prompt` | string | Shortcut for a single user message. |
 | `system` | string | Only together with `prompt`. |
 | `model` | string | Optional. Defaults to the loaded model. |
-| `max_tokens` | integer | 1–16384. Default: `JAMSWIFT_LLM_MAX_TOKENS` (1024). |
+| `max_tokens` | integer | 1–16384. Default: `LLM_MAX_TOKENS` (1024). |
 | `temperature` | number | 0–2. Optional. |
 | `require_complete` | boolean | Default `true`: empty or truncated output returns an error. |
 

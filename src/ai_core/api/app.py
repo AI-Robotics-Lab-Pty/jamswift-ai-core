@@ -1,9 +1,3 @@
-"""Framework-independent request handling for the local inference API.
-
-:class:`InferenceApi` maps ``(method, path, body)`` to an :class:`ApiResponse`, so
-routing, validation and error mapping are testable without opening sockets.
-"""
-
 import json
 import logging
 from collections.abc import Callable, Mapping
@@ -11,21 +5,21 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from urllib.parse import urlsplit
 
-from jamswift_ai_core import __version__
-from jamswift_ai_core.api.dto import (
+from ai_core import __version__
+from ai_core.api.dto import (
     ChatRequestDTO,
     ChatResponseDTO,
     ErrorResponseDTO,
     ModelListDTO,
 )
-from jamswift_ai_core.api.errors import (
+from ai_core.api.errors import (
     InvalidJsonError,
     MethodNotAllowedError,
     RouteNotFoundError,
 )
-from jamswift_ai_core.common.exceptions import JamSwiftError
-from jamswift_ai_core.inference.client import LocalInferenceClient
-from jamswift_ai_core.inference.errors import IncompleteResponseError, InferenceError
+from ai_core.common.exceptions import AiCoreError
+from ai_core.inference.client import LocalInferenceClient
+from ai_core.inference.errors import IncompleteResponseError, InferenceError
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +38,7 @@ class ApiResponse:
 
     @classmethod
     def from_error(
-        cls, error: JamSwiftError, headers: Mapping[str, str] | None = None
+        cls, error: AiCoreError, headers: Mapping[str, str] | None = None
     ) -> "ApiResponse":
         return cls(
             status=int(error.http_status),
@@ -54,14 +48,6 @@ class ApiResponse:
 
 
 class InferenceApi:
-    """Routes local API requests to a :class:`LocalInferenceClient`.
-
-    Routes:
-        ``GET  /health``         API status and upstream reachability.
-        ``GET  /api/v1/models``  Models advertised by the inference server.
-        ``POST /api/v1/chat``    Chat completion (see :class:`ChatRequestDTO`).
-    """
-
     def __init__(self, client: LocalInferenceClient) -> None:
         self._client = client
         self._routes: dict[str, dict[str, Handler]] = {
@@ -84,12 +70,12 @@ class InferenceApi:
                     headers={"Allow": allowed},
                 )
             return handler(body)
-        except JamSwiftError as error:
+        except AiCoreError as error:
             logger.info("%s %s -> %s", method, route_path, error.code)
             return ApiResponse.from_error(error)
         except Exception:
             logger.exception("Unhandled error for %s %s", method, route_path)
-            return ApiResponse.from_error(JamSwiftError())
+            return ApiResponse.from_error(AiCoreError())
 
     def _health(self, _body: bytes) -> ApiResponse:
         upstream: dict[str, object] = {"base_url": self._client.config.base_url}

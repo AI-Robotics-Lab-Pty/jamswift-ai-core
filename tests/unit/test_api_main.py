@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
+from ai_core.api import __main__ as entrypoint
 from helpers import TEST_ENV, env_file_text
-from jamswift_ai_core.api import __main__ as entrypoint
 
 
 class FakeServer:
@@ -47,7 +47,7 @@ def write_env(directory: Path, overrides: dict[str, str] | None = None, *, drop:
 def test_starts_with_values_from_default_env_file(
     workdir: Path, started: dict[str, object]
 ) -> None:
-    write_env(workdir, {"JAMSWIFT_API_PORT": "8123"})
+    write_env(workdir, {"API_PORT": "8123"})
     assert entrypoint.main([]) == 0
     assert started["host"] == "127.0.0.1"
     assert started["port"] == 8123
@@ -60,15 +60,15 @@ def test_starts_with_values_from_default_env_file(
 def test_env_file_wins_over_process_environment(
     workdir: Path, started: dict[str, object], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write_env(workdir, {"JAMSWIFT_API_PORT": "8123"})
-    monkeypatch.setenv("JAMSWIFT_API_PORT", "9999")
+    write_env(workdir, {"API_PORT": "8123"})
+    monkeypatch.setenv("API_PORT", "9999")
     assert entrypoint.main([]) == 0
     assert started["port"] == 8123
 
 
 def test_custom_env_file(workdir: Path, started: dict[str, object]) -> None:
     custom = workdir / "lab.env"
-    custom.write_text(env_file_text({**TEST_ENV, "JAMSWIFT_API_PORT": "8400"}))
+    custom.write_text(env_file_text({**TEST_ENV, "API_PORT": "8400"}))
     assert entrypoint.main(["--env-file", str(custom)]) == 0
     assert started["port"] == 8400
 
@@ -119,11 +119,11 @@ def test_each_missing_variable_fails_startup(
 def test_all_missing_variables_are_reported_together(
     workdir: Path, started: dict[str, object], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (workdir / ".env").write_text("JAMSWIFT_LLM_MODEL=\n")
+    (workdir / ".env").write_text("LLM_MODEL=\n")
     assert entrypoint.main([]) == 2
     err = capsys.readouterr().err
     for name in TEST_ENV:
-        if name != "JAMSWIFT_LLM_MODEL":
+        if name != "LLM_MODEL":
             assert name in err
     assert not started
 
@@ -131,7 +131,7 @@ def test_all_missing_variables_are_reported_together(
 def test_malformed_env_file_fails_startup_without_leaking_values(
     workdir: Path, started: dict[str, object], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (workdir / ".env").write_text('JAMSWIFT_LLM_MODEL="secret-model-name\n')
+    (workdir / ".env").write_text('LLM_MODEL="secret-model-name\n')
     assert entrypoint.main([]) == 2
     err = capsys.readouterr().err
     assert "INVALID_CONFIG" in err
@@ -146,10 +146,10 @@ def test_invalid_port_fails_startup(
     capsys: pytest.CaptureFixture[str],
     port: str,
 ) -> None:
-    write_env(workdir, {"JAMSWIFT_API_PORT": port})
+    write_env(workdir, {"API_PORT": port})
     assert entrypoint.main([]) == 2
     err = capsys.readouterr().err
-    assert "JAMSWIFT_API_PORT" in err
+    assert "API_PORT" in err
     assert f"[{port}]" not in err
     assert not started
 
@@ -157,7 +157,7 @@ def test_invalid_port_fails_startup(
 def test_startup_errors_never_expose_env_values(
     workdir: Path, started: dict[str, object], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    write_env(workdir, {"JAMSWIFT_LLM_BASE_URL": "http://user:S3CR3T@127.0.0.1:8080/v1"})
+    write_env(workdir, {"LLM_BASE_URL": "http://user:S3CR3T@127.0.0.1:8080/v1"})
     assert entrypoint.main([]) == 2
     err = capsys.readouterr().err
     assert "credentials" in err
@@ -168,13 +168,13 @@ def test_startup_errors_never_expose_env_values(
 def test_invalid_inference_setting_fails_startup(
     workdir: Path, started: dict[str, object], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    write_env(workdir, {"JAMSWIFT_LLM_BASE_URL": "http://example.com/v1"})
+    write_env(workdir, {"LLM_BASE_URL": "http://example.com/v1"})
     assert entrypoint.main([]) == 2
     assert "INVALID_CONFIG" in capsys.readouterr().err
     assert not started
 
 
 def test_non_loopback_host_fails_startup(workdir: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    write_env(workdir, {"JAMSWIFT_API_HOST": "0.0.0.0", "JAMSWIFT_API_PORT": "8000"})
+    write_env(workdir, {"API_HOST": "0.0.0.0", "API_PORT": "8000"})
     assert entrypoint.main([]) == 2
     assert "loopback" in capsys.readouterr().err

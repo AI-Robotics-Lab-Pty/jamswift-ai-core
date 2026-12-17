@@ -1,7 +1,7 @@
 import pytest
 
+from ai_core.inference import LocalInferenceClient
 from helpers import FakeClock, FakeTransport, make_config
-from jamswift_ai_core.inference import LocalInferenceClient
 
 
 @pytest.fixture

@@ -1,16 +1,14 @@
-"""Validation and parsing of llama.cpp OpenAI-compatible responses."""
-
 import json
 import re
 from collections.abc import Mapping
 
-from jamswift_ai_core.inference.constants import (
+from ai_core.inference.constants import (
     FINISH_REASON_LENGTH,
     FINISH_REASON_STOP,
     MAX_ERROR_MESSAGE_CHARS,
 )
-from jamswift_ai_core.inference.errors import MalformedResponseError
-from jamswift_ai_core.inference.models import (
+from ai_core.inference.errors import MalformedResponseError
+from ai_core.inference.models import (
     ChatResult,
     CompletionStatus,
     ModelInfo,
@@ -23,7 +21,6 @@ _THINK_OPEN = "<think>"
 
 
 def decode_json(body: bytes, *, context: str) -> object:
-    """Decode a JSON response body or raise :class:`MalformedResponseError`."""
     try:
         return json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as exc:
@@ -34,7 +31,6 @@ def decode_json(body: bytes, *, context: str) -> object:
 
 
 def extract_upstream_error(body: bytes) -> str:
-    """Return a short, human-readable message from an upstream error body."""
     text = body.decode("utf-8", errors="replace").strip()
     try:
         data = json.loads(text)
@@ -50,7 +46,6 @@ def extract_upstream_error(body: bytes) -> str:
 
 
 def parse_models(payload: object) -> list[ModelInfo]:
-    """Parse a ``GET /models`` payload."""
     data = _require_mapping(payload, "models response").get("data")
     if not isinstance(data, list):
         raise MalformedResponseError("models response: 'data' must be a list.")
@@ -77,11 +72,6 @@ def parse_models(payload: object) -> list[ModelInfo]:
 def parse_chat_completion(
     payload: object, *, requested_model: str, latency_ms: float
 ) -> ChatResult:
-    """Parse a ``POST /chat/completions`` payload into a :class:`ChatResult`.
-
-    Required structure (``choices[0].message``) is validated strictly; optional
-    metrics are parsed leniently and become ``None`` when absent or mistyped.
-    """
     root = _require_mapping(payload, "chat response")
     choices = root.get("choices")
     if not isinstance(choices, list) or not choices:
@@ -124,11 +114,6 @@ def parse_chat_completion(
 
 
 def split_reasoning(content: str) -> tuple[str, str | None]:
-    """Separate inline ``<think>...</think>`` reasoning from the final output.
-
-    An unterminated ``<think>`` block (generation stopped while reasoning) is treated
-    entirely as reasoning. Content without think tags is returned unchanged.
-    """
     if _THINK_OPEN not in content:
         return content, None
     parts = [match.strip() for match in _THINK_BLOCK.findall(content)]
@@ -142,7 +127,6 @@ def split_reasoning(content: str) -> tuple[str, str | None]:
 
 
 def classify_completion(content: str, finish_reason: str | None) -> CompletionStatus:
-    """Classify the final output. Truncation takes precedence over emptiness."""
     if finish_reason == FINISH_REASON_LENGTH:
         return CompletionStatus.TRUNCATED
     if not content.strip():

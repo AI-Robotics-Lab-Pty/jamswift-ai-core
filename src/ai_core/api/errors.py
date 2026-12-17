@@ -1,11 +1,9 @@
-"""Errors raised while handling local API requests."""
-
-from jamswift_ai_core.common.error_codes import ErrorCode
-from jamswift_ai_core.common.exceptions import JamSwiftError
+from ai_core.common.error_codes import ErrorCode
+from ai_core.common.exceptions import AiCoreError
 
 
-class ApiError(JamSwiftError):
-    """Base class for local API request errors."""
+class ApiError(AiCoreError):
+    pass
 
 
 class InvalidJsonError(ApiError):

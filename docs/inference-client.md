@@ -1,6 +1,6 @@
 # Local inference client (AI-01)
 
-Tracking: AI-Robotics-Lab-Pty/jamswift-ai-core#1
+Tracking: issue #1
 
 A synchronous Python 3.12 client for the local llama.cpp OpenAI-compatible server. It
 uses only the standard library.
@@ -8,10 +8,10 @@ uses only the standard library.
 ## Architecture
 
 ```
-src/jamswift_ai_core/
+src/ai_core/
   common/
     error_codes.py   ErrorCode, ErrorCategory, ErrorSpec, ERROR_CATALOG (single source of truth)
-    exceptions.py    JamSwiftError: base exception carrying an ErrorCode
+    exceptions.py    AiCoreError: base exception carrying an ErrorCode
     network.py       loopback host detection
   inference/
     constants.py     defaults, limits, env variable names
@@ -38,13 +38,13 @@ itself is missing). See
 
 | Variable | Field | Rules | Template value |
 |---|---|---|---|
-| `JAMSWIFT_LLM_BASE_URL` | `base_url` | required | `http://127.0.0.1:8080/v1` |
-| `JAMSWIFT_LLM_MODEL` | `model` | may be empty: use the loaded model | empty |
-| `JAMSWIFT_LLM_TIMEOUT_S` | `timeout_s` | required, finite and > 0 | `120` |
-| `JAMSWIFT_LLM_MAX_TOKENS` | `max_tokens` | required, 1–16384 | `1024` |
-| `JAMSWIFT_LLM_TEMPERATURE` | `temperature` | may be empty: server default; 0–2 | empty |
-| `JAMSWIFT_LLM_ALLOW_REMOTE` | `allow_remote` | required, boolean | `false` |
-| `JAMSWIFT_LLM_VALIDATE_MODEL` | `validate_model` | required, boolean | `true` |
+| `LLM_BASE_URL` | `base_url` | required | `http://127.0.0.1:8080/v1` |
+| `LLM_MODEL` | `model` | may be empty: use the loaded model | empty |
+| `LLM_TIMEOUT_S` | `timeout_s` | required, finite and > 0 | `120` |
+| `LLM_MAX_TOKENS` | `max_tokens` | required, 1–16384 | `1024` |
+| `LLM_TEMPERATURE` | `temperature` | may be empty: server default; 0–2 | empty |
+| `LLM_ALLOW_REMOTE` | `allow_remote` | required, boolean | `false` |
+| `LLM_VALIDATE_MODEL` | `validate_model` | required, boolean | `true` |
 
 Booleans accept `true/false`, `yes/no`, `on/off` and `1/0`.
 
@@ -78,16 +78,16 @@ Copy-Item .env.example .env
 - In code, build the configuration from the file:
 
 ```python
-from jamswift_ai_core.inference import InferenceConfig, LocalInferenceClient
+from ai_core.inference import InferenceConfig, LocalInferenceClient
 
 config = InferenceConfig.from_env_file()  # .env in the working directory
 client = LocalInferenceClient(config)
 ```
 
 `InferenceConfig.from_env(values)` builds it from an already parsed mapping, for example
-`read_dotenv(path)` from `jamswift_ai_core.common`.
+`read_dotenv(path)` from `ai_core.common`.
 
-Supported syntax (`jamswift_ai_core.common.dotenv`):
+Supported syntax (`ai_core.common.dotenv`):
 
 | Line | Result |
 |---|---|
@@ -165,7 +165,7 @@ bounded decision for the caller.
 
 ## Error handling
 
-Every error is a `JamSwiftError` with these attributes:
+Every error is a `AiCoreError` with these attributes:
 
 - `code` (`ErrorCode`)
 - `message`
@@ -201,7 +201,7 @@ Rules for changing codes:
 | Suite | Command | Requires |
 |---|---|---|
 | Unit | `pytest` | nothing (fake transport, in-process HTTP servers) |
-| Integration | `pytest -m integration` with `JAMSWIFT_LLM_INTEGRATION=1` in `.env` | live llama.cpp |
+| Integration | `pytest -m integration` with `LLM_INTEGRATION=1` in `.env` | live llama.cpp |
 
 Integration tests behave as follows:
 

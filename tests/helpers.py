@@ -1,11 +1,9 @@
-"""Shared test doubles and payload builders."""
-
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
-from jamswift_ai_core.inference.config import InferenceConfig
-from jamswift_ai_core.inference.transport import HttpResponse
+from ai_core.inference.config import InferenceConfig
+from ai_core.inference.transport import HttpResponse
 
 MODEL_LOADED = "gpt-oss-20b-MXFP4"
 MODEL_UNLOADED = "Qwen3.5-9B-Q4_K_M"
@@ -26,8 +24,6 @@ class RecordedRequest:
 
 @dataclass
 class FakeTransport:
-    """Returns queued responses (or raises queued exceptions) in order."""
-
     queue: list[HttpResponse | Exception] = field(default_factory=list)
     requests: list[RecordedRequest] = field(default_factory=list)
 
@@ -62,8 +58,6 @@ class FakeTransport:
 
 
 class FakeClock:
-    """Deterministic clock advancing by ``step`` seconds per call."""
-
     def __init__(self, step: float = 0.25) -> None:
         self._now = 100.0
         self._step = step
@@ -77,7 +71,6 @@ class FakeClock:
 def models_payload(
     *entries: tuple[str, str | None],
 ) -> dict[str, object]:
-    """Build a ``GET /models`` payload from ``(id, status)`` pairs."""
     data: list[dict[str, object]] = []
     for model_id, status in entries or ((MODEL_LOADED, "loaded"), (MODEL_UNLOADED, "unloaded")):
         item: dict[str, object] = {"id": model_id, "object": "model", "owned_by": "llamacpp"}
@@ -97,7 +90,6 @@ def chat_payload(
     model: str = MODEL_LOADED,
     with_metrics: bool = True,
 ) -> dict[str, object]:
-    """Build a llama.cpp ``/chat/completions`` payload."""
     message: dict[str, object] = {"role": "assistant", "content": content}
     if reasoning is not None:
         message["reasoning_content"] = reasoning
@@ -127,15 +119,15 @@ def chat_payload(
 
 
 TEST_ENV: dict[str, str] = {
-    "JAMSWIFT_LLM_BASE_URL": "http://127.0.0.1:8080/v1",
-    "JAMSWIFT_LLM_MODEL": "",
-    "JAMSWIFT_LLM_TIMEOUT_S": "120",
-    "JAMSWIFT_LLM_MAX_TOKENS": "1024",
-    "JAMSWIFT_LLM_TEMPERATURE": "",
-    "JAMSWIFT_LLM_ALLOW_REMOTE": "false",
-    "JAMSWIFT_LLM_VALIDATE_MODEL": "true",
-    "JAMSWIFT_API_HOST": "127.0.0.1",
-    "JAMSWIFT_API_PORT": "8000",
+    "LLM_BASE_URL": "http://127.0.0.1:8080/v1",
+    "LLM_MODEL": "",
+    "LLM_TIMEOUT_S": "120",
+    "LLM_MAX_TOKENS": "1024",
+    "LLM_TEMPERATURE": "",
+    "LLM_ALLOW_REMOTE": "false",
+    "LLM_VALIDATE_MODEL": "true",
+    "API_HOST": "127.0.0.1",
+    "API_PORT": "8000",
 }
 
 

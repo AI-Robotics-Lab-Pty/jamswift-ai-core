@@ -1,28 +1,10 @@
-"""Minimal ``.env`` file support using only the standard library.
-
-Supported syntax, one assignment per line::
-
-    KEY=value
-    export KEY=value
-    KEY="double quoted, supports \\n \\t \\" \\\\ escapes"
-    KEY='single quoted, literal'
-    KEY=value  # inline comment (unquoted values only, needs a space before #)
-    # full-line comment
-
-Variable expansion and multi-line values are not supported. Error messages and
-details never include values, so a malformed file cannot leak secrets.
-
-The ``.env`` file is the only configuration source: nothing here reads or writes
-``os.environ``.
-"""
-
 import os
 import re
 from collections.abc import Collection, Iterable, Mapping
 from pathlib import Path
 
-from jamswift_ai_core.common.error_codes import ErrorCode
-from jamswift_ai_core.common.exceptions import JamSwiftError
+from ai_core.common.error_codes import ErrorCode
+from ai_core.common.exceptions import AiCoreError
 
 DEFAULT_ENV_FILE = ".env"
 
@@ -32,19 +14,11 @@ _INLINE_COMMENT = re.compile(r"\s+#")
 _DOUBLE_QUOTE_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\"}
 
 
-class EnvFileError(JamSwiftError):
-    """A ``.env`` file could not be read or contains an invalid line."""
-
+class EnvFileError(AiCoreError):
     default_code = ErrorCode.INVALID_CONFIG
 
 
 def parse_dotenv(text: str, *, source: str = "<string>") -> dict[str, str]:
-    """Parse ``.env`` content into a dictionary. Later assignments win.
-
-    Raises:
-        EnvFileError: A line is not a valid assignment. Details hold ``source``
-            and ``line``, never the value.
-    """
     values: dict[str, str] = {}
     for number, raw_line in enumerate(text.splitlines(), start=1):
         line = raw_line.strip()
@@ -62,14 +36,6 @@ def parse_dotenv(text: str, *, source: str = "<string>") -> dict[str, str]:
 
 
 def read_dotenv(path: str | os.PathLike[str], *, required: bool = False) -> dict[str, str]:
-    """Read and parse a ``.env`` file without modifying the environment.
-
-    A missing file returns an empty dictionary unless ``required`` is true.
-
-    Raises:
-        EnvFileError: The file is required but missing, cannot be read or decoded,
-            or contains an invalid line.
-    """
     file_path = Path(path)
     text = _read_text(file_path)
     if text is None:
@@ -85,16 +51,6 @@ def load_required_env(
     *,
     allow_empty: Collection[str] = (),
 ) -> dict[str, str]:
-    """Read a ``.env`` file that must define every name in ``required``.
-
-    Returns:
-        All values parsed from the file.
-
-    Raises:
-        EnvFileError: ``INVALID_CONFIG``. When the file is missing, or variables are
-            missing or blank (see :func:`missing_variables`), ``details["missing"]``
-            lists every missing name. Values are never included.
-    """
     file_path = Path(path)
     names = list(required)
     text = _read_text(file_path)
@@ -121,11 +77,6 @@ def missing_variables(
     *,
     allow_empty: Collection[str] = (),
 ) -> list[str]:
-    """Return the names in ``required`` that are absent from ``values``.
-
-    A variable listed in ``allow_empty`` only has to be present; any other variable
-    must also have a non-blank value.
-    """
     return [
         name
         for name in required

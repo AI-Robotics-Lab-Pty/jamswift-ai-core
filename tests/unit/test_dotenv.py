@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from jamswift_ai_core.common import (
+from ai_core.common import (
+    AiCoreError,
     EnvFileError,
     ErrorCode,
-    JamSwiftError,
     load_required_env,
     missing_variables,
     parse_dotenv,
@@ -78,7 +78,7 @@ def test_last_assignment_wins() -> None:
 def test_invalid_lines_raise_typed_error_with_line_number(text: str, line: int) -> None:
     with pytest.raises(EnvFileError) as info:
         parse_dotenv(text, source="test.env")
-    assert isinstance(info.value, JamSwiftError)
+    assert isinstance(info.value, AiCoreError)
     assert info.value.code is ErrorCode.INVALID_CONFIG
     assert info.value.details == {"source": "test.env", "line": line}
 
@@ -124,7 +124,7 @@ def test_read_dotenv_reports_path_and_line_on_parse_error(tmp_path: Path) -> Non
 def test_reading_never_touches_process_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    name = "JAMSWIFT_TEST_DOTENV_VALUE"
+    name = "TEST_DOTENV_VALUE"
     monkeypatch.setenv(name, "from-process")
     path = write_env(tmp_path, f"{name}=from-file")
     assert read_dotenv(path) == {name: "from-file"}

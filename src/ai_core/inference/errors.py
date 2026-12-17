@@ -1,22 +1,16 @@
-"""Typed errors raised by the inference client.
-
-Each class maps to one :class:`ErrorCode`; see
-:mod:`jamswift_ai_core.common.error_codes` for the full catalog.
-"""
-
 from collections.abc import Mapping, Sequence
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
-from jamswift_ai_core.common.error_codes import ErrorCode
-from jamswift_ai_core.common.exceptions import JamSwiftError
+from ai_core.common.error_codes import ErrorCode
+from ai_core.common.exceptions import AiCoreError
 
 if TYPE_CHECKING:
-    from jamswift_ai_core.inference.models import ChatResult
+    from ai_core.inference.models import ChatResult
 
 
-class InferenceError(JamSwiftError):
-    """Base class for inference client errors."""
+class InferenceError(AiCoreError):
+    pass
 
 
 class InferenceConfigError(InferenceError):
@@ -32,12 +26,6 @@ class InferenceTimeoutError(InferenceError):
 
 
 class InferenceHTTPError(InferenceError):
-    """Non-2xx response from the server.
-
-    ``503`` maps to ``UPSTREAM_UNAVAILABLE`` (llama.cpp uses it while loading a
-    model); every other status maps to ``UPSTREAM_HTTP_ERROR``.
-    """
-
     default_code = ErrorCode.UPSTREAM_HTTP_ERROR
 
     def __init__(
@@ -90,12 +78,6 @@ class NoModelAvailableError(InferenceError):
 
 
 class IncompleteResponseError(InferenceError):
-    """The completion is empty, truncated or ended unexpectedly.
-
-    The partial :class:`ChatResult` is kept in :attr:`result` for inspection; it must
-    not be treated as valid output.
-    """
-
     default_code = ErrorCode.INCOMPLETE_RESPONSE
 
     def __init__(self, result: "ChatResult", code: ErrorCode) -> None:

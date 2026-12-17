@@ -2,9 +2,9 @@ import json
 
 import pytest
 
+from ai_core.api import ApiResponse, InferenceApi
+from ai_core.inference import InferenceConnectionError, LocalInferenceClient
 from helpers import MODEL_LOADED, FakeTransport, chat_payload, make_config, models_payload
-from jamswift_ai_core.api import ApiResponse, InferenceApi
-from jamswift_ai_core.inference import InferenceConnectionError, LocalInferenceClient
 
 
 @pytest.fixture

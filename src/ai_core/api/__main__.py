@@ -1,39 +1,27 @@
-"""Run the local inference API: ``python -m jamswift_ai_core.api``.
-
-All settings come only from the ``.env`` file (``--env-file`` selects another
-file). The file is required, every variable must be present, and process
-environment variables are never read. ``--log-level`` only controls verbosity.
-"""
-
 import argparse
 import logging
 import sys
 from collections.abc import Sequence
 from typing import Final
 
-from jamswift_ai_core.api.app import InferenceApi
-from jamswift_ai_core.api.server import create_server
-from jamswift_ai_core.common.dotenv import DEFAULT_ENV_FILE, load_required_env
-from jamswift_ai_core.common.error_codes import ErrorCode
-from jamswift_ai_core.common.exceptions import JamSwiftError
-from jamswift_ai_core.inference import constants as inference_constants
-from jamswift_ai_core.inference.client import LocalInferenceClient
-from jamswift_ai_core.inference.config import InferenceConfig
+from ai_core.api.app import InferenceApi
+from ai_core.api.server import create_server
+from ai_core.common.dotenv import DEFAULT_ENV_FILE, load_required_env
+from ai_core.common.error_codes import ErrorCode
+from ai_core.common.exceptions import AiCoreError
+from ai_core.inference import constants as inference_constants
+from ai_core.inference.client import LocalInferenceClient
+from ai_core.inference.config import InferenceConfig
 
-ENV_API_HOST: Final = "JAMSWIFT_API_HOST"
-ENV_API_PORT: Final = "JAMSWIFT_API_PORT"
+ENV_API_HOST: Final = "API_HOST"
+ENV_API_PORT: Final = "API_PORT"
 REQUIRED_API_ENV: Final = (ENV_API_HOST, ENV_API_PORT)
 
-logger = logging.getLogger("jamswift_ai_core.api")
+logger = logging.getLogger("ai_core.api")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Parse arguments, load the ``.env`` file and serve until interrupted.
-
-    Returns:
-        ``0`` on a clean shutdown, ``2`` if startup fails.
-    """
-    parser = argparse.ArgumentParser(description="JamSwift local inference API (loopback only).")
+    parser = argparse.ArgumentParser(description="AI Core local inference API (loopback only).")
     parser.add_argument(
         "--env-file",
         default=DEFAULT_ENV_FILE,
@@ -59,7 +47,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         port = _parse_port(values[ENV_API_PORT])
         config = InferenceConfig.from_env(values)
         server = create_server(InferenceApi(LocalInferenceClient(config)), host=host, port=port)
-    except JamSwiftError as error:
+    except AiCoreError as error:
         print(f"Startup failed: {error}", file=sys.stderr)
         return 2
     except OSError as error:
@@ -82,7 +70,7 @@ def _parse_port(raw: str) -> int:
     except ValueError:
         port = -1
     if not 1 <= port <= 65535:
-        raise JamSwiftError(
+        raise AiCoreError(
             f"{ENV_API_PORT} must be an integer between 1 and 65535.",
             code=ErrorCode.INVALID_CONFIG,
             details={"variable": ENV_API_PORT},

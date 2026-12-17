@@ -1,9 +1,8 @@
 import pytest
 
-from helpers import MODEL_LOADED, MODEL_UNLOADED, chat_payload, models_payload
-from jamswift_ai_core.common import ErrorCode
-from jamswift_ai_core.inference import ChatResult, CompletionStatus, MalformedResponseError
-from jamswift_ai_core.inference.parsing import (
+from ai_core.common import ErrorCode
+from ai_core.inference import ChatResult, CompletionStatus, MalformedResponseError
+from ai_core.inference.parsing import (
     classify_completion,
     decode_json,
     extract_upstream_error,
@@ -11,6 +10,7 @@ from jamswift_ai_core.inference.parsing import (
     parse_models,
     split_reasoning,
 )
+from helpers import MODEL_LOADED, MODEL_UNLOADED, chat_payload, models_payload
 
 
 def _parse(payload: object) -> ChatResult:

@@ -1,5 +1,3 @@
-"""UrllibTransport against a real (in-process) HTTP server on an ephemeral port."""
-
 import contextlib
 import socket
 import threading
@@ -9,9 +7,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from helpers import make_config
-from jamswift_ai_core.common import ErrorCode
-from jamswift_ai_core.inference import (
+from ai_core.common import ErrorCode
+from ai_core.inference import (
     HttpResponse,
     InferenceConnectionError,
     InferenceHTTPError,
@@ -20,6 +17,7 @@ from jamswift_ai_core.inference import (
     ResponseTooLargeError,
     UrllibTransport,
 )
+from helpers import make_config
 
 
 class _Handler(BaseHTTPRequestHandler):

@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
+from ai_core.common import AiCoreError, EnvFileError, ErrorCode
+from ai_core.inference import InferenceConfig, InferenceConfigError
+from ai_core.inference.constants import MAX_TOKENS_LIMIT, REQUIRED_ENV
 from helpers import TEST_ENV, env_file_text, make_config
-from jamswift_ai_core.common import EnvFileError, ErrorCode, JamSwiftError
-from jamswift_ai_core.inference import InferenceConfig, InferenceConfigError
-from jamswift_ai_core.inference.constants import MAX_TOKENS_LIMIT, REQUIRED_ENV
 
 SECRET = "S3CR3T-VALUE"
 
@@ -76,13 +76,13 @@ def test_invalid_values_are_rejected(kwargs: dict[str, object]) -> None:
 def test_from_env_reads_all_variables() -> None:
     env = {
         **TEST_ENV,
-        "JAMSWIFT_LLM_BASE_URL": "http://localhost:9000/v1",
-        "JAMSWIFT_LLM_MODEL": "m1",
-        "JAMSWIFT_LLM_TIMEOUT_S": "30",
-        "JAMSWIFT_LLM_MAX_TOKENS": "256",
-        "JAMSWIFT_LLM_TEMPERATURE": "0.2",
-        "JAMSWIFT_LLM_ALLOW_REMOTE": "false",
-        "JAMSWIFT_LLM_VALIDATE_MODEL": "no",
+        "LLM_BASE_URL": "http://localhost:9000/v1",
+        "LLM_MODEL": "m1",
+        "LLM_TIMEOUT_S": "30",
+        "LLM_MAX_TOKENS": "256",
+        "LLM_TEMPERATURE": "0.2",
+        "LLM_ALLOW_REMOTE": "false",
+        "LLM_VALIDATE_MODEL": "no",
     }
     assert InferenceConfig.from_env(env) == InferenceConfig(
         base_url="http://localhost:9000/v1",
@@ -119,11 +119,11 @@ def test_from_env_requires_each_variable_to_be_present(name: str) -> None:
 @pytest.mark.parametrize(
     "name",
     [
-        "JAMSWIFT_LLM_BASE_URL",
-        "JAMSWIFT_LLM_TIMEOUT_S",
-        "JAMSWIFT_LLM_MAX_TOKENS",
-        "JAMSWIFT_LLM_ALLOW_REMOTE",
-        "JAMSWIFT_LLM_VALIDATE_MODEL",
+        "LLM_BASE_URL",
+        "LLM_TIMEOUT_S",
+        "LLM_MAX_TOKENS",
+        "LLM_ALLOW_REMOTE",
+        "LLM_VALIDATE_MODEL",
     ],
 )
 def test_from_env_rejects_blank_required_values(name: str) -> None:
@@ -135,10 +135,10 @@ def test_from_env_rejects_blank_required_values(name: str) -> None:
 @pytest.mark.parametrize(
     "override",
     [
-        {"JAMSWIFT_LLM_TIMEOUT_S": "abc"},
-        {"JAMSWIFT_LLM_MAX_TOKENS": "1.5"},
-        {"JAMSWIFT_LLM_ALLOW_REMOTE": "maybe"},
-        {"JAMSWIFT_LLM_TEMPERATURE": "hot"},
+        {"LLM_TIMEOUT_S": "abc"},
+        {"LLM_MAX_TOKENS": "1.5"},
+        {"LLM_ALLOW_REMOTE": "maybe"},
+        {"LLM_TEMPERATURE": "hot"},
     ],
 )
 def test_from_env_rejects_malformed_values(override: dict[str, str]) -> None:
@@ -147,14 +147,14 @@ def test_from_env_rejects_malformed_values(override: dict[str, str]) -> None:
 
 
 def test_from_env_ignores_process_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("JAMSWIFT_LLM_MAX_TOKENS", "77")
+    monkeypatch.setenv("LLM_MAX_TOKENS", "77")
     assert InferenceConfig.from_env(TEST_ENV).max_tokens == 1024
 
 
 def test_from_env_file_reads_only_the_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = tmp_path / ".env"
-    path.write_text(env_file_text({**TEST_ENV, "JAMSWIFT_LLM_MAX_TOKENS": "512"}))
-    monkeypatch.setenv("JAMSWIFT_LLM_MAX_TOKENS", "77")
+    path.write_text(env_file_text({**TEST_ENV, "LLM_MAX_TOKENS": "512"}))
+    monkeypatch.setenv("LLM_MAX_TOKENS", "77")
     assert InferenceConfig.from_env_file(path).max_tokens == 512
 
 
@@ -168,7 +168,7 @@ def test_from_env_file_defaults_to_dotenv_in_working_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    (tmp_path / ".env").write_text(env_file_text({**TEST_ENV, "JAMSWIFT_LLM_MODEL": "m2"}))
+    (tmp_path / ".env").write_text(env_file_text({**TEST_ENV, "LLM_MODEL": "m2"}))
     assert InferenceConfig.from_env_file().model == "m2"
 
 
@@ -182,7 +182,7 @@ def test_non_finite_timeout_is_rejected(timeout: float) -> None:
 @pytest.mark.parametrize("raw", ["nan", "inf", "-inf", "NaN", "Infinity"])
 def test_non_finite_timeout_from_env_is_rejected(raw: str) -> None:
     with pytest.raises(InferenceConfigError):
-        InferenceConfig.from_env({**TEST_ENV, "JAMSWIFT_LLM_TIMEOUT_S": raw})
+        InferenceConfig.from_env({**TEST_ENV, "LLM_TIMEOUT_S": raw})
 
 
 @pytest.mark.parametrize(
@@ -209,19 +209,19 @@ def test_base_url_with_invalid_port_is_rejected() -> None:
 @pytest.mark.parametrize(
     ("variable", "value"),
     [
-        ("JAMSWIFT_LLM_BASE_URL", f"ftp://{SECRET}/v1"),
-        ("JAMSWIFT_LLM_BASE_URL", f"http://{SECRET}.example.com/v1"),
-        ("JAMSWIFT_LLM_BASE_URL", f"http://127.0.0.1:8080/v1?key={SECRET}"),
-        ("JAMSWIFT_LLM_BASE_URL", f"http://user:{SECRET}@127.0.0.1:8080/v1"),
-        ("JAMSWIFT_LLM_TIMEOUT_S", SECRET),
-        ("JAMSWIFT_LLM_MAX_TOKENS", SECRET),
-        ("JAMSWIFT_LLM_TEMPERATURE", SECRET),
-        ("JAMSWIFT_LLM_ALLOW_REMOTE", SECRET),
-        ("JAMSWIFT_LLM_VALIDATE_MODEL", SECRET),
+        ("LLM_BASE_URL", f"ftp://{SECRET}/v1"),
+        ("LLM_BASE_URL", f"http://{SECRET}.example.com/v1"),
+        ("LLM_BASE_URL", f"http://127.0.0.1:8080/v1?key={SECRET}"),
+        ("LLM_BASE_URL", f"http://user:{SECRET}@127.0.0.1:8080/v1"),
+        ("LLM_TIMEOUT_S", SECRET),
+        ("LLM_MAX_TOKENS", SECRET),
+        ("LLM_TEMPERATURE", SECRET),
+        ("LLM_ALLOW_REMOTE", SECRET),
+        ("LLM_VALIDATE_MODEL", SECRET),
     ],
 )
 def test_config_errors_never_expose_values(variable: str, value: str) -> None:
-    with pytest.raises(JamSwiftError) as info:
+    with pytest.raises(AiCoreError) as info:
         InferenceConfig.from_env({**TEST_ENV, variable: value})
     rendered = f"{info.value} {info.value.to_dict()}"
     assert SECRET not in rendered
@@ -249,12 +249,10 @@ def test_from_env_file_missing_file_lists_every_required_variable(tmp_path: Path
 
 def test_from_env_file_lists_missing_variables(tmp_path: Path) -> None:
     path = tmp_path / ".env"
-    path.write_text(env_file_text({"JAMSWIFT_LLM_MODEL": "", "JAMSWIFT_LLM_TIMEOUT_S": "5"}))
+    path.write_text(env_file_text({"LLM_MODEL": "", "LLM_TIMEOUT_S": "5"}))
     with pytest.raises(EnvFileError) as info:
         InferenceConfig.from_env_file(path)
     assert info.value.code is ErrorCode.INVALID_CONFIG
     assert info.value.details["missing"] == [
-        name
-        for name in REQUIRED_ENV
-        if name not in ("JAMSWIFT_LLM_MODEL", "JAMSWIFT_LLM_TIMEOUT_S")
+        name for name in REQUIRED_ENV if name not in ("LLM_MODEL", "LLM_TIMEOUT_S")
     ]

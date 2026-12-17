@@ -1,5 +1,3 @@
-"""End-to-end HTTP tests of the API server with a fake inference transport."""
-
 import json
 import threading
 import urllib.error
@@ -8,10 +6,10 @@ from collections.abc import Iterator
 
 import pytest
 
+from ai_core.api import InferenceApi, create_server
+from ai_core.common import AiCoreError, ErrorCode
+from ai_core.inference import LocalInferenceClient
 from helpers import FakeTransport, chat_payload, make_config, models_payload
-from jamswift_ai_core.api import InferenceApi, create_server
-from jamswift_ai_core.common import ErrorCode, JamSwiftError
-from jamswift_ai_core.inference import LocalInferenceClient
 
 
 @pytest.fixture
@@ -80,6 +78,6 @@ def test_method_not_allowed_has_allow_header(api_url: str) -> None:
 
 def test_non_loopback_bind_is_refused(fake: FakeTransport) -> None:
     api = InferenceApi(LocalInferenceClient(make_config(), transport=fake))
-    with pytest.raises(JamSwiftError) as info:
+    with pytest.raises(AiCoreError) as info:
         create_server(api, "0.0.0.0", 0)
     assert info.value.code is ErrorCode.INVALID_CONFIG

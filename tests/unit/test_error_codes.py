@@ -2,8 +2,8 @@ from http import HTTPStatus
 
 import pytest
 
-from jamswift_ai_core.common import ERROR_CATALOG, ErrorCode, JamSwiftError, get_error_spec
-from jamswift_ai_core.inference.errors import InferenceHTTPError, ModelNotFoundError
+from ai_core.common import ERROR_CATALOG, AiCoreError, ErrorCode, get_error_spec
+from ai_core.inference.errors import InferenceHTTPError, ModelNotFoundError
 
 
 def test_every_error_code_has_a_catalog_entry() -> None:
@@ -25,7 +25,7 @@ def test_catalog_is_read_only() -> None:
 
 
 def test_base_error_uses_catalog_defaults() -> None:
-    error = JamSwiftError()
+    error = AiCoreError()
     assert error.code is ErrorCode.INTERNAL_ERROR
     assert error.message == get_error_spec(ErrorCode.INTERNAL_ERROR).message
     assert error.http_status == HTTPStatus.INTERNAL_SERVER_ERROR
