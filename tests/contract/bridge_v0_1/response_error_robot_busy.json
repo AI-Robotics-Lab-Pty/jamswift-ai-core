@@ -1,0 +1,16 @@
+{
+  "protocol": "jamswift.robot-bridge",
+  "version": "0.1",
+  "type": "response",
+  "request_id": "req-0003",
+  "correlation_id": "corr-0001",
+  "ok": false,
+  "payload": null,
+  "error": {
+    "code": "ROBOT_BUSY",
+    "message": "A motion command is already active; send stop first.",
+    "details": {
+      "active_request_id": "req-0001"
+    }
+  }
+}

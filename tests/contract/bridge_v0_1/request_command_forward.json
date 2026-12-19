@@ -1,0 +1,13 @@
+{
+  "protocol": "jamswift.robot-bridge",
+  "version": "0.1",
+  "type": "command",
+  "request_id": "req-0001",
+  "correlation_id": "corr-0001",
+  "ttl_ms": 2000,
+  "payload": {
+    "action": "forward",
+    "linear_speed_mps": 0.05,
+    "duration_ms": 1000
+  }
+}

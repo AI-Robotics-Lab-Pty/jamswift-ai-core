@@ -1,81 +1,109 @@
-import argparse
 import logging
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 from typing import Final
 
 from ai_core.api.app import InferenceApi
+from ai_core.api.config import REQUIRED_ENV as API_REQUIRED_ENV
+from ai_core.api.config import ApiConfig
+from ai_core.api.robot_routes import RobotRoutes
 from ai_core.api.server import create_server
 from ai_core.common.dotenv import DEFAULT_ENV_FILE, load_required_env
-from ai_core.common.error_codes import ErrorCode
 from ai_core.common.exceptions import AiCoreError
 from ai_core.inference import constants as inference_constants
 from ai_core.inference.client import LocalInferenceClient
 from ai_core.inference.config import InferenceConfig
+from ai_core.robot.client import BridgeClient
+from ai_core.robot.config import ENV_ALLOWED_EMPTY as ROBOT_ALLOWED_EMPTY
+from ai_core.robot.config import REQUIRED_ENV as ROBOT_REQUIRED_ENV
+from ai_core.robot.config import RobotConfig
+from ai_core.robot.service import RobotGateway
+from ai_core.router.admission import InferenceAdmission
+from ai_core.router.config import REQUIRED_ENV as ROUTER_REQUIRED_ENV
+from ai_core.router.config import RouterConfig
+from ai_core.router.service import TaskRouter
 
-ENV_API_HOST: Final = "API_HOST"
-ENV_API_PORT: Final = "API_PORT"
-REQUIRED_API_ENV: Final = (ENV_API_HOST, ENV_API_PORT)
+REQUIRED_ENV: Final = (
+    *API_REQUIRED_ENV,
+    *inference_constants.REQUIRED_ENV,
+    *ROUTER_REQUIRED_ENV,
+    *ROBOT_REQUIRED_ENV,
+)
+ALLOWED_EMPTY: Final = inference_constants.ENV_ALLOWED_EMPTY | ROBOT_ALLOWED_EMPTY
+CLI_REMOVED_MESSAGE: Final = (
+    "Startup failed: command-line options are not supported; every setting comes from "
+    "the .env file in the working directory."
+)
 
 logger = logging.getLogger("ai_core.api")
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="AI Core local inference API (loopback only).")
-    parser.add_argument(
-        "--env-file",
-        default=DEFAULT_ENV_FILE,
-        help=f"environment file with all settings (default: {DEFAULT_ENV_FILE})",
-    )
-    parser.add_argument(
-        "--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"]
-    )
-    args = parser.parse_args(argv)
+@dataclass(frozen=True, slots=True)
+class Application:
+    config: ApiConfig
+    api: InferenceApi
+    router: TaskRouter
+    robot: RobotGateway
 
-    logging.basicConfig(
-        level=args.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+
+def build_application(values: Mapping[str, str]) -> Application:
+    api_config = ApiConfig.from_env(values)
+    inference_config = InferenceConfig.from_env(values)
+    router_config = RouterConfig.from_env(values)
+    robot_config = RobotConfig.from_env(values)
+    admission = InferenceAdmission()
+    task_client = LocalInferenceClient(
+        replace(inference_config, timeout_s=router_config.task_timeout_s)
     )
-    host = ""
-    port = 0
+    router = TaskRouter(task_client, router_config, admission)
+    api = InferenceApi(
+        LocalInferenceClient(inference_config),
+        admission=admission,
+        router=router,
+        allow_model_switch=api_config.allow_model_switch,
+    )
+    robot = RobotGateway(robot_config, BridgeClient(robot_config))
+    RobotRoutes(robot).register(api)
+    return Application(api_config, api, router, robot)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments:
+        print(CLI_REMOVED_MESSAGE, file=sys.stderr)
+        return 2
     try:
-        values = load_required_env(
-            args.env_file,
-            (*REQUIRED_API_ENV, *inference_constants.REQUIRED_ENV),
-            allow_empty=inference_constants.ENV_ALLOWED_EMPTY,
+        values = load_required_env(DEFAULT_ENV_FILE, REQUIRED_ENV, allow_empty=ALLOWED_EMPTY)
+        application = build_application(values)
+        config = application.config
+        server = create_server(
+            application.api,
+            host=config.host,
+            port=config.port,
+            max_concurrent_requests=config.max_concurrent_requests,
         )
-        host = values[ENV_API_HOST].strip()
-        port = _parse_port(values[ENV_API_PORT])
-        config = InferenceConfig.from_env(values)
-        server = create_server(InferenceApi(LocalInferenceClient(config)), host=host, port=port)
     except AiCoreError as error:
         print(f"Startup failed: {error}", file=sys.stderr)
         return 2
     except OSError as error:
-        print(f"Startup failed: could not bind {host}:{port}: {error}", file=sys.stderr)
+        print(f"Startup failed: could not bind the API port: {error.strerror}", file=sys.stderr)
         return 2
 
-    logger.info("Serving on http://%s:%s (upstream %s)", host, port, config.base_url)
+    logging.basicConfig(
+        level=config.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    logger.info("Serving on http://%s:%s", config.host, config.port)
+    application.router.start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         logger.info("Shutting down.")
     finally:
+        application.robot.shutdown()
+        application.router.shutdown()
         server.server_close()
     return 0
-
-
-def _parse_port(raw: str) -> int:
-    try:
-        port = int(raw)
-    except ValueError:
-        port = -1
-    if not 1 <= port <= 65535:
-        raise AiCoreError(
-            f"{ENV_API_PORT} must be an integer between 1 and 65535.",
-            code=ErrorCode.INVALID_CONFIG,
-            details={"variable": ENV_API_PORT},
-        )
-    return port
 
 
 if __name__ == "__main__":

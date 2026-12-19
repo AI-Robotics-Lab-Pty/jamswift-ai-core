@@ -9,11 +9,10 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from ai_core.api import InferenceApi, create_server
+from ai_core.api import create_server
 from ai_core.api.server import DISCARD_CHUNK_BYTES, discard_input
 from ai_core.common import AiCoreError, ErrorCode
-from ai_core.inference import LocalInferenceClient
-from helpers import FakeTransport, chat_payload, make_config, models_payload
+from helpers import FakeTransport, chat_payload, make_stack, models_payload
 
 
 @pytest.fixture
@@ -24,9 +23,10 @@ def fake() -> FakeTransport:
 @pytest.fixture
 def api_url(fake: FakeTransport) -> Iterator[str]:
     server = create_server(
-        InferenceApi(LocalInferenceClient(make_config(), transport=fake)),
+        make_stack(fake).api,
         "127.0.0.1",
         0,
+        max_concurrent_requests=4,
         max_request_bytes=256,
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -188,7 +188,7 @@ def test_method_not_allowed_has_allow_header(api_url: str) -> None:
 
 
 def test_non_loopback_bind_is_refused(fake: FakeTransport) -> None:
-    api = InferenceApi(LocalInferenceClient(make_config(), transport=fake))
+    api = make_stack(fake).api
     with pytest.raises(AiCoreError) as info:
-        create_server(api, "0.0.0.0", 0)
+        create_server(api, "0.0.0.0", 0, max_concurrent_requests=4)
     assert info.value.code is ErrorCode.INVALID_CONFIG

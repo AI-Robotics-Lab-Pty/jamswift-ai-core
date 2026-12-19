@@ -6,6 +6,7 @@ Mission and scope
 - All robotics is virtual. Do not move physical hardware or introduce physical robot dependencies.
 Strict workspace isolation — mandatory
 - This file applies only to the root of AI-Robotics-Lab-Pty/jamswift-ai-core. Use a fresh Claude Code session opened exclusively in this repository, never its parent or a multi-repository workspace.
+- Exception: a coordination session explicitly authorized by the owner (for example MASTER-01) may work across the four lab repositories from the parent folder. It keeps each repository's own virtual environment, never moves or combines repositories, and is still bound by every Git/GitHub restriction below.
 - Before planning, confirm the current directory is the owner-approved checkout of jamswift-ai-core, on branch main, with remote AI-Robotics-Lab-Pty/jamswift-ai-core. If the repository, branch, or issue is uncertain, STOP and ask. Do not switch directories to repair a mismatch.
 - Never read, edit, or create files in sibling repositories or outside the approved checkout. Do not modify .git, credentials, Claude permission settings, or repository configuration.
 - The Project Owner alone performs ALL Git and GitHub write operations: branch creation/switching, staging, commits, pushes, pull requests, merging, issue/project updates, and releases. Claude must not run Git/GitHub write commands directly, through scripts, MCP, alternative shells, or API calls. Offer suggested commands and PR text for the owner to review instead.
@@ -28,7 +29,7 @@ Development workflow
 Engineering standards
 - Target Python 3.12. Use type hints, clear interfaces, small modules, predictable errors, and dependency injection for testability.
 - Do not write comments or docstrings: no # comments and no docstrings in code or tests, and no comments in pyproject.toml, .env.example, or the CI workflow. This includes type: ignore and noqa directives. Explanations belong in docs/.
-- Never put the owner's personal name, handle, or contact details in code, tests, package metadata, or docs. Use the neutral names: package ai_core, base error AiCoreError, distribution ai-core, command ai-core-api, settings LLM_* and API_*. Repository identifiers on GitHub stay as they are.
+- Never put the owner's personal name, handle, or contact details in code, tests, package metadata, or docs. Use the neutral names: package ai_core, base error AiCoreError, distribution ai-core, command ai-core-api, settings LLM_*, API_*, ROUTER_* and ROBOT_*. Repository identifiers on GitHub stay as they are.
 - All configuration comes only from the .env file (template: .env.example, committed; .env and .env.* are ignored). No built-in defaults for configuration values, no reads of os.environ, and no command-line options that bypass .env. A missing file or variable must fail with INVALID_CONFIG listing every missing name. Protocol constants and safety limits stay in code.
 - Add every new setting to .env.example and the documentation, and ask the owner to add it to their .env. Never read, print, or edit the owner's .env values without explicit approval; checking variable names is allowed.
 - Keep dependencies minimal; inspect existing configuration first and justify new dependencies before installation.
@@ -66,5 +67,8 @@ Current milestone
 - Commit 97bdbd6 corrected Windows TCP connection handling for requests rejected before their body is read (HTTP 413 and invalid Content-Length).
 - CI: .github/workflows/ci.yml runs Ruff and unit tests on Ubuntu and Windows (Python 3.12) for pushes and pull requests to main, with read-only permissions and actions pinned by full commit SHA. Run 50008567125 on 97bdbd6 succeeded: Windows 286 passed, 4 skipped; Ubuntu 286 passed, 4 skipped. The skipped tests are the live integration tests, which are not executed in CI.
 - The three-model API and initial speed benchmark were validated earlier on the owner's PC. Model quality and agent integration are not yet verified.
-- AI-02 (task router) is pending owner approval. MCP integration, local agents, and robotics integration remain unimplemented; do not implement them opportunistically.
+- CI run 50012586541 on aa20b4b succeeded on Ubuntu and Windows (286 passed, 4 skipped each).
+- Version 0.2.0 (MASTER-01, uncommitted until the owner commits it): AI-02 task router with shared inference admission and timeout recovery, hardened HTTP request checks, removal of command-line options, and a Robot Bridge gateway tested only against the mock Robot Bridge. Implemented and unit-tested; owner validation through Insomnia is pending, and CI has not run on this code yet.
+- New setting prefixes: ROUTER_* (task router) and ROBOT_* (Robot Bridge gateway), in addition to LLM_* and API_*.
+- MCP integration, local agents, ROS 2 integration, and simulator movement remain unimplemented; do not implement them opportunistically.
 - The current issue and owner-approved acceptance criteria are the source of truth. The new repository has its own history; never assume old issue numbers or branches are still valid.

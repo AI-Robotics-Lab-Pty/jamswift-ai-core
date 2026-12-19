@@ -1,0 +1,9 @@
+{
+  "protocol": "jamswift.robot-bridge",
+  "version": "0.1",
+  "type": "ping",
+  "request_id": "req-0006",
+  "correlation_id": "corr-0001",
+  "ttl_ms": 2000,
+  "payload": {}
+}

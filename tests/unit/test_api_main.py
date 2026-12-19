@@ -22,9 +22,17 @@ class FakeServer:
 def started(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     calls: dict[str, object] = {}
 
-    def fake_create_server(api: object, *, host: str, port: int) -> FakeServer:
+    def fake_create_server(
+        api: object, *, host: str, port: int, max_concurrent_requests: int
+    ) -> FakeServer:
         server = FakeServer()
-        calls.update(api=api, host=host, port=port, server=server)
+        calls.update(
+            api=api,
+            host=host,
+            port=port,
+            server=server,
+            max_concurrent_requests=max_concurrent_requests,
+        )
         return server
 
     monkeypatch.setattr(entrypoint, "create_server", fake_create_server)
@@ -66,17 +74,38 @@ def test_env_file_wins_over_process_environment(
     assert started["port"] == 8123
 
 
-def test_custom_env_file(workdir: Path, started: dict[str, object]) -> None:
-    custom = workdir / "lab.env"
-    custom.write_text(env_file_text({**TEST_ENV, "API_PORT": "8400"}))
-    assert entrypoint.main(["--env-file", str(custom)]) == 0
-    assert started["port"] == 8400
+def test_concurrency_limit_comes_from_env_file(workdir: Path, started: dict[str, object]) -> None:
+    write_env(workdir, {"API_MAX_CONCURRENT_REQUESTS": "5"})
+    assert entrypoint.main([]) == 0
+    assert started["max_concurrent_requests"] == 5
 
 
-def test_host_and_port_options_were_removed(workdir: Path, started: dict[str, object]) -> None:
+@pytest.mark.parametrize(
+    "argv",
+    [["--port", "8300"], ["--env-file", "lab.env"], ["--log-level", "DEBUG"], ["extra"]],
+)
+def test_command_line_options_are_rejected(
+    workdir: Path,
+    started: dict[str, object],
+    capsys: pytest.CaptureFixture[str],
+    argv: list[str],
+) -> None:
     write_env(workdir)
-    with pytest.raises(SystemExit):
-        entrypoint.main(["--port", "8300"])
+    assert entrypoint.main(argv) == 2
+    assert "command-line options are not supported" in capsys.readouterr().err
+    assert not started
+
+
+def test_process_arguments_are_rejected(
+    workdir: Path,
+    started: dict[str, object],
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_env(workdir)
+    monkeypatch.setattr("sys.argv", ["ai_core.api", "--env-file", "other.env"])
+    assert entrypoint.main() == 2
+    assert "command-line options are not supported" in capsys.readouterr().err
     assert not started
 
 
@@ -91,11 +120,33 @@ def test_missing_default_env_file_fails_startup_listing_every_variable(
     assert not started
 
 
-def test_missing_custom_env_file_fails_startup(
-    workdir: Path, started: dict[str, object], capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("API_MAX_CONCURRENT_REQUESTS", "1"),
+        ("API_MAX_CONCURRENT_REQUESTS", "65"),
+        ("API_ALLOW_MODEL_SWITCH", "maybe"),
+        ("API_LOG_LEVEL", "TRACE"),
+        ("ROUTER_QUEUE_MAX_SIZE", "0"),
+        ("ROUTER_QUEUE_TTL_S", "nan"),
+        ("ROUTER_TASK_TIMEOUT_S", "inf"),
+        ("ROUTER_MAX_TOKENS_CODING", "16385"),
+        ("ROUTER_ALLOW_MODEL_SWITCH", "2"),
+    ],
+)
+def test_invalid_new_settings_fail_startup_without_values(
+    workdir: Path,
+    started: dict[str, object],
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    value: str,
 ) -> None:
-    assert entrypoint.main(["--env-file", str(workdir / "missing.env")]) == 2
-    assert "INVALID_CONFIG" in capsys.readouterr().err
+    write_env(workdir, {name: value})
+    assert entrypoint.main([]) == 2
+    err = capsys.readouterr().err
+    assert "INVALID_CONFIG" in err
+    assert name in err
+    assert f"[{value}]" not in err
     assert not started
 
 

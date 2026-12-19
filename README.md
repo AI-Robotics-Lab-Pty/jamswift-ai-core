@@ -6,8 +6,10 @@ Local AI inference engine integrating LLMs, llama.cpp, GPU acceleration, model m
 | Component | State |
 |---|---|
 | Local inference client (AI-01) | Implemented: `ai_core.inference` |
-| Local HTTP API for manual testing | Implemented: `ai_core.api` (loopback only) |
-| Task router (AI-02), MCP integration | Planned, not implemented |
+| Local HTTP API for manual testing | Implemented: `ai_core.api` (loopback only, hardened request checks) |
+| Task router (AI-02) | Implemented: `ai_core.router`; owner validation pending |
+| Robot Bridge gateway | Implemented against the mock Robot Bridge: `ai_core.robot`; owner validation pending, no simulator |
+| Local agents, MCP integration | Planned, not implemented |
 
 ## Requirements
 
@@ -41,7 +43,11 @@ Copy-Item .env.example .env
 
 Edit `.env` for your machine. Every variable must be present; startup fails with
 `INVALID_CONFIG` and the list of missing names otherwise. See
-[Environment file](docs/inference-client.md#environment-file) for the syntax.
+[Environment file](docs/inference-client.md#environment-file) for the syntax. Version
+0.2.0 adds `API_*`, `ROUTER_*` and `ROBOT_*` variables and removes the command-line
+options; see [Migration from 0.1.0](docs/local-api.md#migration-from-010). Robot
+commands stay disabled until you set `ROBOT_COMMANDS_ENABLED=true` and your own
+`ROBOT_API_TOKEN`.
 
 ## Quick start
 
@@ -78,4 +84,7 @@ Integration tests are skipped there because CI has no `.env` and no llama.cpp se
 ## Documentation
 
 - [Inference client](docs/inference-client.md): configuration, public API, error codes.
-- [Local API](docs/local-api.md): endpoints, DTOs and Insomnia usage.
+- [Local API](docs/local-api.md): endpoints, DTOs, request checks and Insomnia usage.
+- [Task router](docs/task-router.md): queue, routing policy, inference admission, timeout recovery.
+- [Robot gateway](docs/robot-gateway.md): Robot Bridge client, authentication, safety behavior.
+- [Manual validation](docs/manual-validation.md): Insomnia procedures for every endpoint.

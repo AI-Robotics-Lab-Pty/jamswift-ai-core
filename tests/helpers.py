@@ -2,8 +2,13 @@ import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
+from ai_core.api.app import InferenceApi
+from ai_core.inference.client import LocalInferenceClient
 from ai_core.inference.config import InferenceConfig
 from ai_core.inference.transport import HttpResponse
+from ai_core.router.admission import InferenceAdmission
+from ai_core.router.config import RouterConfig
+from ai_core.router.service import TaskRouter
 
 MODEL_LOADED = "gpt-oss-20b-MXFP4"
 MODEL_UNLOADED = "Qwen3.5-9B-Q4_K_M"
@@ -128,6 +133,31 @@ TEST_ENV: dict[str, str] = {
     "LLM_VALIDATE_MODEL": "true",
     "API_HOST": "127.0.0.1",
     "API_PORT": "8000",
+    "API_MAX_CONCURRENT_REQUESTS": "8",
+    "API_ALLOW_MODEL_SWITCH": "true",
+    "API_LOG_LEVEL": "INFO",
+    "ROUTER_QUEUE_MAX_SIZE": "4",
+    "ROUTER_QUEUE_TTL_S": "600",
+    "ROUTER_TASK_TIMEOUT_S": "300",
+    "ROUTER_RESULT_RETENTION_MAX": "10",
+    "ROUTER_RESULT_TTL_S": "3600",
+    "ROUTER_MAX_INPUT_CHARS": "2000",
+    "ROUTER_MAX_RESULT_CHARS": "5000",
+    "ROUTER_ALLOW_MODEL_SWITCH": "false",
+    "ROUTER_SHUTDOWN_GRACE_S": "1",
+    "ROUTER_MODEL_CODING": MODEL_LOADED,
+    "ROUTER_MAX_TOKENS_CODING": "1024",
+    "ROUTER_MODEL_TESTING": MODEL_UNLOADED,
+    "ROUTER_MAX_TOKENS_TESTING": "512",
+    "ROUTER_MODEL_DOCUMENTATION": MODEL_LOADED,
+    "ROUTER_MAX_TOKENS_DOCUMENTATION": "768",
+    "ROBOT_BRIDGE_HOST": "127.0.0.1",
+    "ROBOT_BRIDGE_PORT": "8765",
+    "ROBOT_BRIDGE_CONNECT_TIMEOUT_S": "2",
+    "ROBOT_BRIDGE_IO_TIMEOUT_S": "2",
+    "ROBOT_COMMAND_TTL_MS": "2000",
+    "ROBOT_COMMANDS_ENABLED": "false",
+    "ROBOT_API_TOKEN": "",
 }
 
 
@@ -137,3 +167,51 @@ def env_file_text(env: Mapping[str, str]) -> str:
 
 def make_config(**overrides: object) -> InferenceConfig:
     return replace(InferenceConfig.from_env(TEST_ENV), **overrides)
+
+
+def make_router_config(**overrides: object) -> RouterConfig:
+    return replace(RouterConfig.from_env(TEST_ENV), **overrides)
+
+
+class ManualClock:
+    def __init__(self, start: float = 1000.0) -> None:
+        self.now = start
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+@dataclass
+class ApiStack:
+    api: InferenceApi
+    router: TaskRouter
+    admission: InferenceAdmission
+    transport: "FakeTransport"
+    clock: ManualClock
+
+
+def make_stack(
+    transport: "FakeTransport | None" = None,
+    *,
+    router_config: RouterConfig | None = None,
+    allow_model_switch: bool = True,
+    clock: ManualClock | None = None,
+) -> ApiStack:
+    fake = transport if transport is not None else FakeTransport()
+    manual = clock if clock is not None else ManualClock()
+    admission = InferenceAdmission(clock=manual)
+    client = LocalInferenceClient(make_config(), transport=fake, clock=FakeClock())
+    router = TaskRouter(
+        client,
+        router_config if router_config is not None else make_router_config(),
+        admission,
+        monotonic=manual,
+        wall_clock=lambda: 1_800_000_000.0 + manual.now,
+    )
+    api = InferenceApi(
+        client, admission=admission, router=router, allow_model_switch=allow_model_switch
+    )
+    return ApiStack(api, router, admission, fake, manual)

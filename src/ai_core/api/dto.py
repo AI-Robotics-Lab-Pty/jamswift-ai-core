@@ -10,6 +10,7 @@ from ai_core.inference.constants import (
     MIN_TEMPERATURE,
 )
 from ai_core.inference.models import ChatMessage, ChatResult, MessageRole, ModelInfo
+from ai_core.router.models import TaskRequest, TaskType
 
 MAX_MESSAGES: Final = 100
 MAX_CONTENT_CHARS: Final = 100_000
@@ -19,6 +20,8 @@ _CHAT_FIELDS: Final = frozenset(
     {"messages", "prompt", "system", "model", "max_tokens", "temperature", "require_complete"}
 )
 _MESSAGE_FIELDS: Final = frozenset({"role", "content"})
+_TASK_FIELDS: Final = frozenset({"task_type", "instructions", "context"})
+_TASK_TYPES: Final = tuple(str(task_type) for task_type in TaskType)
 _VALID_ROLES: Final = frozenset(str(role) for role in MessageRole)
 
 
@@ -68,6 +71,37 @@ class ChatRequestDTO:
 
     def to_messages(self) -> list[ChatMessage]:
         return [message.to_domain() for message in self.messages]
+
+
+@dataclass(frozen=True, slots=True)
+class TaskRequestDTO:
+    task_type: TaskType
+    instructions: str
+    context: str | None
+
+    @classmethod
+    def from_payload(cls, raw: object, *, max_input_chars: int) -> "TaskRequestDTO":
+        if not isinstance(raw, Mapping):
+            raise RequestValidationError("Request body must be a JSON object.")
+        _reject_unknown(raw, _TASK_FIELDS, None)
+        task_type = raw.get("task_type")
+        if task_type not in _TASK_TYPES:
+            raise RequestValidationError(
+                f"task_type must be one of {list(_TASK_TYPES)}.", field="task_type"
+            )
+        instructions = _require_text(raw.get("instructions"), "instructions")
+        context_value = raw.get("context")
+        context = None if context_value is None else _require_text(context_value, "context")
+        total = len(instructions) + len(context or "")
+        if total > max_input_chars:
+            raise RequestValidationError(
+                f"instructions and context together exceed {max_input_chars} characters.",
+                field="instructions",
+            )
+        return cls(TaskType(task_type), instructions, context)
+
+    def to_domain(self, correlation_id: str) -> TaskRequest:
+        return TaskRequest(self.task_type, self.instructions, self.context, correlation_id)
 
 
 @dataclass(frozen=True, slots=True)

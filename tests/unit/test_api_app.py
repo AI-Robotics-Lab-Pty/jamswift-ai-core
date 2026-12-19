@@ -3,13 +3,13 @@ import json
 import pytest
 
 from ai_core.api import ApiResponse, InferenceApi
-from ai_core.inference import InferenceConnectionError, LocalInferenceClient
-from helpers import MODEL_LOADED, FakeTransport, chat_payload, make_config, models_payload
+from ai_core.inference import InferenceConnectionError
+from helpers import MODEL_LOADED, FakeTransport, chat_payload, make_stack, models_payload
 
 
 @pytest.fixture
-def api(client: LocalInferenceClient) -> InferenceApi:
-    return InferenceApi(client)
+def api(transport: FakeTransport) -> InferenceApi:
+    return make_stack(transport).api
 
 
 def _body(payload: object) -> bytes:
@@ -135,7 +135,7 @@ def test_query_string_is_ignored(api: InferenceApi, transport: FakeTransport) ->
 
 def test_unexpected_exception_becomes_internal_error(transport: FakeTransport) -> None:
     transport.add_error(RuntimeError("secret detail"))
-    api = InferenceApi(LocalInferenceClient(make_config(), transport=transport))
+    api = make_stack(transport).api
     response = api.handle("GET", "/api/v1/models", b"")
     assert response.status == 500
     assert _error(response)["code"] == "INTERNAL_ERROR"
